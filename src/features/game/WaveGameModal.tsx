@@ -885,9 +885,10 @@ export function WaveGameModal({ isOpen, onClose }: WaveGameModalProps) {
           </div>
         </div>
 
-        {/* Game Canvas viewport */}
+        {/* Game Canvas viewport (always midnight ocean theme) */}
         <div
           ref={containerRef}
+          data-theme-lock="dark"
           className="relative h-[390px] w-full select-none overflow-hidden bg-[#10141c] sm:h-[420px]"
         >
           <canvas

@@ -1,3 +1,5 @@
+import { ArrowUpRight } from 'lucide-react';
+import { CLOUDTIPS_URL } from '../config/appConfig';
 import type { ActiveSheet, AppMode } from '../types/app';
 
 interface ModeControlsProps {
@@ -53,12 +55,12 @@ export function ModeControls({
         </button>
       </div>
 
-      {/* 3 clear action buttons in one row */}
-      <div className="mt-2.5 grid grid-cols-[1fr_1.35fr_1fr] gap-2 sm:grid-cols-3 sm:gap-2.5">
+      {/* 4 prominent main-screen actions including direct Tips for the team */}
+      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
         <button
           type="button"
           onClick={() => onOpenSheet('booking')}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-2 text-[12.5px] font-medium whitespace-nowrap text-white/90 transition-colors duration-150 hover:border-[#c5a059]/35 hover:bg-[#1c212b] hover:text-[#f3e1b9] active:scale-[0.98] sm:px-3.5 sm:text-sm"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-2.5 text-[12.5px] font-medium whitespace-nowrap text-white/90 transition-colors duration-150 hover:border-[#c5a059]/35 hover:bg-[#1c212b] hover:text-[#f3e1b9] active:scale-[0.98] sm:px-3 sm:text-sm"
         >
           <span aria-hidden="true">📞</span>
           <span>Бронь</span>
@@ -67,16 +69,30 @@ export function ModeControls({
         <button
           type="button"
           onClick={() => onOpenSheet('review')}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#c5a059]/35 bg-[#1c212b] px-2 text-[12.5px] font-medium whitespace-nowrap text-[#f3e1b9] transition-colors duration-150 hover:border-[#c5a059]/60 hover:bg-[#232936] active:scale-[0.98] sm:px-3.5 sm:text-sm"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#c5a059]/35 bg-[#1c212b] px-2.5 text-[12.5px] font-medium whitespace-nowrap text-[#f3e1b9] transition-colors duration-150 hover:border-[#c5a059]/60 hover:bg-[#232936] active:scale-[0.98] sm:px-3 sm:text-sm"
         >
           <span aria-hidden="true">⭐</span>
           <span>Отзыв = −10%</span>
         </button>
 
+        <a
+          href={CLOUDTIPS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#c5a059]/45 bg-[#c5a059]/12 px-2.5 text-[12.5px] font-semibold whitespace-nowrap text-[#f3e1b9] transition-colors duration-150 hover:border-[#c5a059]/75 hover:bg-[#c5a059]/20 active:scale-[0.98] sm:px-3 sm:text-sm"
+        >
+          <span aria-hidden="true">💛</span>
+          <span>Чаевые команде</span>
+          <ArrowUpRight
+            className="h-3.5 w-3.5 shrink-0 text-[#c5a059]"
+            aria-hidden="true"
+          />
+        </a>
+
         <button
           type="button"
           onClick={() => onOpenSheet('services')}
-          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-2 text-[12.5px] font-medium whitespace-nowrap text-white/90 transition-colors duration-150 hover:border-[#c5a059]/35 hover:bg-[#1c212b] hover:text-[#f3e1b9] active:scale-[0.98] sm:px-3.5 sm:text-sm"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-2.5 text-[12.5px] font-medium whitespace-nowrap text-white/90 transition-colors duration-150 hover:border-[#c5a059]/35 hover:bg-[#1c212b] hover:text-[#f3e1b9] active:scale-[0.98] sm:px-3 sm:text-sm"
         >
           <span aria-hidden="true">☰</span>
           <span>Сервисы</span>

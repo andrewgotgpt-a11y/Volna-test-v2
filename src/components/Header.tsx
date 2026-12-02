@@ -1,10 +1,19 @@
-import { ArrowUpRight, Clock, Download, MapPin, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Clock,
+  Download,
+  MapPin,
+  Moon,
+  Sun,
+  X,
+} from 'lucide-react';
 import {
   ADDRESS_SHORT,
   AGE_BADGE,
   VENUE_NAME,
   YANDEX_MAPS_URL,
 } from '../config/appConfig';
+import type { DaylightThemeApi } from '../hooks/useDaylightTheme';
 import type { PwaInstallState } from '../hooks/usePWAInstall';
 import type { VenueScheduleStatus } from '../types/app';
 import { WaveLogo } from './WaveLogo';
@@ -12,12 +21,23 @@ import { WaveLogo } from './WaveLogo';
 interface HeaderProps {
   schedule: VenueScheduleStatus;
   pwa: PwaInstallState;
+  daylightTheme: DaylightThemeApi;
   onInstallClick: () => void;
 }
 
-export function Header({ schedule, pwa, onInstallClick }: HeaderProps) {
+export function Header({
+  schedule,
+  pwa,
+  daylightTheme,
+  onInstallClick,
+}: HeaderProps) {
+  const isLight = daylightTheme.theme === 'light';
+  const themeTooltip = `${
+    isLight ? 'Переключить на тёмную тему' : 'Переключить на светлую тему'
+  } · Светлый день в Череповце: ${daylightTheme.daylight.sunriseLabel}–${daylightTheme.daylight.sunsetLabel}`;
+
   return (
-    <header className="pt-safe border-b border-white/[0.08] bg-[#111317]/75 backdrop-blur-md">
+    <header className="pt-safe border-b border-white/[0.08] bg-[#111317]/75 backdrop-blur-md transition-colors duration-200">
       {/* Non-aggressive, dismissible PWA install strip */}
       {pwa.showHeaderStrip ? (
         <div className="border-b border-white/[0.06] bg-[#171b22]/90">
@@ -52,7 +72,7 @@ export function Header({ schedule, pwa, onInstallClick }: HeaderProps) {
       ) : null}
 
       <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-3.5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
           {/* Left: Circular Logo + Title + Live Status */}
           <div className="flex min-w-0 items-center gap-3">
             <WaveLogo className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
@@ -110,12 +130,33 @@ export function Header({ schedule, pwa, onInstallClick }: HeaderProps) {
             </div>
           </div>
 
-          {/* Right (Desktop): Compact today schedule note */}
-          <div className="hidden shrink-0 text-right md:block">
-            <p className="text-[11px] text-white/45">Режим работы (МСК)</p>
-            <p className="mt-0.5 text-xs font-medium text-white/80 tabular-nums">
-              Вс–Чт 13:00–01:00 · Пт–Сб 13:00–02:00
-            </p>
+          {/* Right: Desktop schedule note + Corner theme toggle button */}
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="hidden text-right md:block">
+              <p className="text-[11px] text-white/45">Режим работы (МСК)</p>
+              <p className="mt-0.5 text-xs font-medium text-white/80 tabular-nums">
+                Вс–Чт 13:00–01:00 · Пт–Сб 13:00–02:00
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={daylightTheme.toggleTheme}
+              title={themeTooltip}
+              aria-label={
+                isLight
+                  ? 'Включить тёмную тему'
+                  : 'Включить светлую тему'
+              }
+              aria-pressed={isLight}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c5a059]/35 bg-[#171b22] text-[#f3e1b9] transition-all hover:border-[#c5a059]/70 hover:bg-[#1c212b] active:scale-95"
+            >
+              {isLight ? (
+                <Moon className="h-4.5 w-4.5 text-[#c5a059]" aria-hidden="true" />
+              ) : (
+                <Sun className="h-4.5 w-4.5 text-[#f3e1b9]" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 

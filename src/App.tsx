@@ -14,6 +14,7 @@ import { HallMenuView } from './features/menu/HallMenuView';
 import { LegalModals } from './features/modals/LegalModals';
 import { NutritionTableModal } from './features/modals/NutritionTableModal';
 import { PwaInstallModal } from './features/modals/PwaInstallModal';
+import { useDaylightTheme } from './hooks/useDaylightTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
 import type {
@@ -79,6 +80,7 @@ export default function App() {
   const cart = useHallCart();
   const banquet = useBanquetState();
   const pwa = usePWAInstall();
+  const daylightTheme = useDaylightTheme();
 
   const closeAllOverlays = useCallback(() => {
     setActiveSheet(null);
@@ -201,6 +203,7 @@ export default function App() {
       <Header
         schedule={schedule}
         pwa={pwa}
+        daylightTheme={daylightTheme}
         onInstallClick={handleInstallPwaClick}
       />
 
