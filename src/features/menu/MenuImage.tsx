@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 
 interface MenuImageProps {
@@ -16,7 +16,13 @@ export function MenuImage({
 }: MenuImageProps) {
   const [hasError, setHasError] = useState(false);
 
-  if (!src || hasError) {
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  const encodedSrc = src ? encodeURI(src) : '';
+
+  if (!encodedSrc || hasError) {
     return (
       <div
         role="img"
@@ -64,7 +70,7 @@ export function MenuImage({
       className={`relative shrink-0 overflow-hidden bg-[#111317] ${className}`}
     >
       <img
-        src={src}
+        src={encodedSrc}
         alt={alt}
         loading="lazy"
         decoding="async"
