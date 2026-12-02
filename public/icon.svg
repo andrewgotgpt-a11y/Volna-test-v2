@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#213554" />
+      <stop offset="58%" stop-color="#151b26" />
+      <stop offset="100%" stop-color="#111317" />
+    </radialGradient>
+    <linearGradient id="gold-grad" x1="88" y1="88" x2="424" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3e1b9" />
+      <stop offset="50%" stop-color="#c5a059" />
+      <stop offset="100%" stop-color="#9a7432" />
+    </linearGradient>
+    <linearGradient id="wave-glow" x1="120" y1="220" x2="392" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3e1b9" />
+      <stop offset="55%" stop-color="#d8b674" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg-glow)" />
+
+  <circle cx="256" cy="256" r="196" fill="#131924" stroke="url(#gold-grad)" stroke-width="10" />
+  <circle cx="256" cy="256" r="172" stroke="#f3e1b9" stroke-opacity="0.18" stroke-width="4" />
+
+  <path
+    d="M144 202 C176 172 212 172 244 202 C276 232 312 232 344 202 C358 189 370 184 380 185"
+    stroke="url(#gold-grad)"
+    stroke-width="16"
+    stroke-linecap="round"
+  />
+  <path
+    d="M134 252 C170 220 208 220 244 252 C280 284 318 284 354 252 C368 239 380 234 390 236"
+    stroke="url(#wave-glow)"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <path
+    d="M154 300 C186 273 219 273 251 300 C283 327 316 327 348 300 C360 289 370 285 378 286"
+    stroke="url(#gold-grad)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-opacity="0.88"
+  />
+
+  <circle cx="256" cy="364" r="7" fill="#c5a059" />
+  <line x1="186" y1="364" x2="232" y2="364" stroke="#c5a059" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+  <line x1="280" y1="364" x2="326" y2="364" stroke="#c5a059" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+</svg>

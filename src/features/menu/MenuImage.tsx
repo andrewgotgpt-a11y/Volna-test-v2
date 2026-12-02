@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { UtensilsCrossed } from 'lucide-react';
+
+interface MenuImageProps {
+  src?: string;
+  alt: string;
+  className?: string;
+  compact?: boolean;
+}
+
+export function MenuImage({
+  src,
+  alt,
+  className = 'h-24 w-24',
+  compact = true,
+}: MenuImageProps) {
+  const [hasError, setHasError] = useState(false);
+
+  if (!src || hasError) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#1d283a] via-[#171b22] to-[#111317] ${className}`}
+      >
+        <svg
+          viewBox="0 0 120 80"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="absolute inset-0 h-full w-full opacity-25"
+          aria-hidden="true"
+        >
+          <path
+            d="M-10 50C12 34 34 34 56 50C78 66 100 66 130 46"
+            stroke="#c5a059"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M-10 62C12 46 34 46 56 62C78 78 100 78 130 58"
+            stroke="#f3e1b9"
+            strokeWidth="1"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        <div className="relative z-10 flex flex-col items-center gap-1 text-[#c5a059]/70">
+          <UtensilsCrossed
+            className={compact ? 'h-5 w-5' : 'h-8 w-8'}
+            aria-hidden="true"
+          />
+          {!compact ? (
+            <span className="font-display text-xs tracking-[0.16em] text-[#f3e1b9]/65 uppercase">
+              Волна Лаундж
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative shrink-0 overflow-hidden bg-[#111317] ${className}`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}

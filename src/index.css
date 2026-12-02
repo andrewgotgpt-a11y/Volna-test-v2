@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-lounge-bg: #111317;
+  --color-lounge-glow: #182942;
+  --color-lounge-surface: #171b22;
+  --color-lounge-elevated: #1c212b;
+  --color-lounge-gold: #c5a059;
+  --color-lounge-gold-light: #f3e1b9;
+  --color-lounge-bronze: #9a7432;
+  --color-lounge-open: #34d399;
+  --color-lounge-closed: #f87171;
+}
+
+@layer base {
+  html {
+    background-color: #111317;
+    color: #f3f4f6;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #111317;
+    background-image: radial-gradient(
+      ellipse 85% 420px at 50% -110px,
+      #182942 0%,
+      rgba(24, 41, 66, 0.35) 45%,
+      #111317 100%
+    );
+    background-repeat: no-repeat;
+    color: #f3f4f6;
+    overflow-x: clip;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form controls */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  :focus-visible {
+    outline: 2px solid #c5a059;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.lounge-surface {
+  background-color: #171b22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lounge-surface-elevated {
+  background-color: #1c212b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lounge-gold-border {
+  border-color: rgba(197, 160, 89, 0.35);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.dock-clearance {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .dock-clearance {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

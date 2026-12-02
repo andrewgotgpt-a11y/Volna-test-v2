@@ -1,0 +1,332 @@
+import { useMemo, useState } from 'react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  getDailyMixIndex,
+  HOOKAH_BUILDER_TARIFFS,
+  HOOKAH_DAILY_MIXES,
+  HOOKAH_FLAVOR_PROFILES,
+  HOOKAH_STRENGTHS,
+} from '../../data/hookah';
+import type { HookahStrength } from '../../types/menu';
+import type { HallCartApi } from '../cart/useHallCart';
+
+interface HookahShowcaseProps {
+  cart: HallCartApi;
+}
+
+export function HookahShowcase({ cart }: HookahShowcaseProps) {
+  const initialDailyIndex = useMemo(() => getDailyMixIndex(), []);
+  const [mixIndex, setMixIndex] = useState<number>(initialDailyIndex);
+  const [mixTariffId, setMixTariffId] = useState<string>(
+    HOOKAH_BUILDER_TARIFFS[1].id,
+  );
+  const [mixAddedFeedback, setMixAddedFeedback] = useState(false);
+
+  // Taste mini-builder state
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [strength, setStrength] = useState<HookahStrength>('Средняя');
+  const [selectedProfiles, setSelectedProfiles] = useState<string[]>([
+    'Ягодный',
+    'Свежий / Мята',
+  ]);
+  const [builderTariffId, setBuilderTariffId] = useState<string>(
+    HOOKAH_BUILDER_TARIFFS[1].id,
+  );
+  const [builderAddedFeedback, setBuilderAddedFeedback] = useState(false);
+
+  const currentMix = HOOKAH_DAILY_MIXES[mixIndex] ?? HOOKAH_DAILY_MIXES[0];
+  const isTodayDefaultMix = mixIndex === initialDailyIndex;
+
+  const activeMixTariff =
+    HOOKAH_BUILDER_TARIFFS.find((t) => t.id === mixTariffId) ??
+    HOOKAH_BUILDER_TARIFFS[1];
+
+  const activeBuilderTariff =
+    HOOKAH_BUILDER_TARIFFS.find((t) => t.id === builderTariffId) ??
+    HOOKAH_BUILDER_TARIFFS[1];
+
+  const handleNextMix = () => {
+    setMixIndex((prev) => (prev + 1) % HOOKAH_DAILY_MIXES.length);
+  };
+
+  const handlePrevMix = () => {
+    setMixIndex(
+      (prev) =>
+        (prev - 1 + HOOKAH_DAILY_MIXES.length) % HOOKAH_DAILY_MIXES.length,
+    );
+  };
+
+  const handleAddDailyMix = () => {
+    cart.addCustomItem({
+      key: `hookah-mix::${currentMix.id}::${activeMixTariff.id}`,
+      itemId: `hookah-mix-${currentMix.id}`,
+      name: `Микс «${currentMix.name}»`,
+      variantLabel: activeMixTariff.label,
+      note: `${currentMix.strength} · ${currentMix.flavors}`,
+      price: activeMixTariff.price,
+      sectionId: 'hookah',
+    });
+    setMixAddedFeedback(true);
+    window.setTimeout(() => setMixAddedFeedback(false), 1800);
+  };
+
+  const toggleProfile = (profile: string) => {
+    setSelectedProfiles((prev) => {
+      if (prev.includes(profile)) {
+        if (prev.length === 1) {
+          return prev;
+        }
+        return prev.filter((p) => p !== profile);
+      }
+      if (prev.length >= 2) {
+        return [prev[1], profile];
+      }
+      return [...prev, profile];
+    });
+  };
+
+  const handleAddCustomBuild = () => {
+    const profileText = selectedProfiles.join(' + ');
+    const key = `hookah-custom::${strength}::${profileText}::${activeBuilderTariff.id}`;
+    cart.addCustomItem({
+      key,
+      itemId: 'hookah-custom-build',
+      name: `Кальян по вкусу (${strength})`,
+      variantLabel: activeBuilderTariff.label,
+      note: profileText,
+      price: activeBuilderTariff.price,
+      sectionId: 'hookah',
+    });
+    setBuilderAddedFeedback(true);
+    window.setTimeout(() => setBuilderAddedFeedback(false), 1800);
+  };
+
+  return (
+    <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {/* Mix of the Day Card (14 master builds rotation) */}
+      <div className="flex flex-col justify-between rounded-2xl border border-[#c5a059]/35 bg-[#171b22] p-4">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#c5a059]">
+              <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {isTodayDefaultMix ? 'Микс дня от мастеров' : 'Авторская сборка'}
+              </span>
+              <span className="text-white/30" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-white/55 tabular-nums">
+                {mixIndex + 1} / {HOOKAH_DAILY_MIXES.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handlePrevMix}
+                aria-label="Предыдущий микс"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#1c212b] text-white/75 transition-colors hover:border-[#c5a059]/40 hover:text-[#f3e1b9]"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextMix}
+                aria-label="Другой микс"
+                className="flex h-9 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1c212b] px-2.5 text-xs font-medium text-white/80 transition-colors hover:border-[#c5a059]/40 hover:text-[#f3e1b9]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="whitespace-nowrap">Другой</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <h4 className="font-display mt-2.5 text-2xl font-bold text-[#f3e1b9]">
+            {currentMix.name}
+          </h4>
+
+          <p className="mt-1 text-sm font-medium text-white/90">
+            {currentMix.flavors}
+          </p>
+
+          <p className="mt-1 text-xs text-white/55">
+            Крепость: {currentMix.strength} · Профиль: {currentMix.profile}
+          </p>
+
+          {currentMix.masterNote ? (
+            <p className="mt-1.5 text-xs leading-relaxed text-white/65">
+              {currentMix.masterNote}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2 border-t border-white/[0.08] pt-3 sm:flex-row sm:items-center">
+          <select
+            aria-label="Тариф для микса дня"
+            value={mixTariffId}
+            onChange={(event) => setMixTariffId(event.target.value)}
+            className="min-h-[44px] flex-1 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-white/90 focus:border-[#c5a059]/60"
+          >
+            {HOOKAH_BUILDER_TARIFFS.map((tariff) => (
+              <option key={tariff.id} value={tariff.id}>
+                {tariff.shortLabel} — {tariff.price} ₽
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleAddDailyMix}
+            className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.98]"
+          >
+            {mixAddedFeedback ? (
+              <>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>Добавлено</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span className="tabular-nums">
+                  В выбор · {activeMixTariff.price} ₽
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Taste Mini-Builder Card */}
+      <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#171b22] p-4">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#c5a059]">
+              <SlidersHorizontal
+                className="h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>Мини-конструктор вкуса</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setBuilderOpen((open) => !open)}
+              className="flex min-h-[36px] items-center rounded-lg border border-white/[0.08] bg-[#1c212b] px-2.5 text-xs font-medium text-white/80 hover:border-[#c5a059]/40 hover:text-[#f3e1b9] lg:hidden"
+            >
+              {builderOpen ? 'Свернуть' : 'Собрать вкус'}
+            </button>
+          </div>
+
+          <h4 className="font-display mt-2 text-2xl font-bold text-[#f3e1b9]">
+            Соберите свою чашу
+          </h4>
+          <p className="mt-1 text-xs leading-relaxed text-white/60">
+            Выберите крепость, до 2 вкусовых направлений и тариф — сборка сразу
+            попадёт в блокнот заказа для мастера.
+          </p>
+
+          <div
+            className={`mt-3.5 space-y-3 ${builderOpen ? 'block' : 'hidden lg:block'}`}
+          >
+            {/* Strength */}
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-white/55">
+                Крепость
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {HOOKAH_STRENGTHS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setStrength(item)}
+                    className={`min-h-[40px] rounded-xl border px-2 text-xs font-medium transition-colors ${
+                      strength === item
+                        ? 'border-[#c5a059] bg-[#c5a059]/15 text-[#f3e1b9]'
+                        : 'border-white/[0.08] bg-[#1c212b] text-white/75 hover:text-white'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Flavor profiles (up to 2) */}
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-white/55">
+                Направление вкуса (1–2 ноты)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {HOOKAH_FLAVOR_PROFILES.map((profile) => {
+                  const selected = selectedProfiles.includes(profile);
+                  return (
+                    <button
+                      key={profile}
+                      type="button"
+                      onClick={() => toggleProfile(profile)}
+                      className={`min-h-[38px] rounded-xl border px-3 text-xs font-medium transition-colors ${
+                        selected
+                          ? 'border-[#c5a059] bg-[#c5a059]/15 text-[#f3e1b9]'
+                          : 'border-white/[0.08] bg-[#1c212b] text-white/75 hover:text-white'
+                      }`}
+                    >
+                      {profile}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`mt-4 flex flex-col gap-2 border-t border-white/[0.08] pt-3 sm:flex-row sm:items-center ${
+            builderOpen ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          <select
+            aria-label="Тариф для конструктора вкуса"
+            value={builderTariffId}
+            onChange={(event) => setBuilderTariffId(event.target.value)}
+            className="min-h-[44px] flex-1 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-white/90 focus:border-[#c5a059]/60"
+          >
+            {HOOKAH_BUILDER_TARIFFS.map((tariff) => (
+              <option key={tariff.id} value={tariff.id}>
+                {tariff.shortLabel} — {tariff.price} ₽
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleAddCustomBuild}
+            className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.98]"
+          >
+            {builderAddedFeedback ? (
+              <>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>Добавлено</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span className="tabular-nums">
+                  В выбор · {activeBuilderTariff.price} ₽
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
