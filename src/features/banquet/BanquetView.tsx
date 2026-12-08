@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   Check,
   Clock,
   Minus,
   Plus,
+  Printer,
   Send,
   Share2,
   Users,
@@ -59,6 +61,39 @@ export function BanquetView({
   onOpenHallMenu,
 }: BanquetViewProps) {
   const { state, totals } = banquet;
+  const [printHintVisible, setPrintHintVisible] = useState(false);
+
+  const handlePrintPdf = () => {
+    if (typeof window === 'undefined' || typeof window.print !== 'function') {
+      setPrintHintVisible(true);
+      return;
+    }
+
+    const previousTitle = document.title;
+    const dateSlug = state.selectedDate
+      ? formatRuDate(state.selectedDate)
+      : 'без-даты';
+    document.title = `Смета_Волна_Лаундж_${dateSlug}`;
+
+    let restored = false;
+    const restoreTitle = () => {
+      if (restored) {
+        return;
+      }
+      restored = true;
+      document.title = previousTitle;
+    };
+
+    window.addEventListener('afterprint', restoreTitle, { once: true });
+
+    try {
+      window.print();
+    } catch {
+      setPrintHintVisible(true);
+    }
+
+    window.setTimeout(restoreTitle, 1500);
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6">
@@ -564,14 +599,36 @@ export function BanquetView({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenLeadModal}
-          className="mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99] sm:text-[15px]"
-        >
-          <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>📩 Забронировать дату и отправить смету</span>
-        </button>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={onOpenLeadModal}
+            className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold whitespace-nowrap text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99] sm:text-[15px]"
+          >
+            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Забронировать дату и отправить смету</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c5a059]/45 bg-[#171b22] px-4 text-sm font-semibold whitespace-nowrap text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#141820] active:scale-[0.99]"
+          >
+            <Printer
+              className="h-4 w-4 shrink-0 text-[#c5a059]"
+              aria-hidden="true"
+            />
+            <span>Печать / сохранить PDF</span>
+          </button>
+        </div>
+
+        {printHintVisible ? (
+          <p className="mt-2 text-[11px] leading-relaxed text-[#f3e1b9]/80">
+            Если системное окно печати недоступно в этом браузере, нажмите
+            «Забронировать дату и отправить смету» — полный текст сметы
+            скопируется автоматически.
+          </p>
+        ) : null}
 
         <p className="mt-3 text-[11px] leading-relaxed text-white/45">
           {BANQUET_BOOKING_TERMS}

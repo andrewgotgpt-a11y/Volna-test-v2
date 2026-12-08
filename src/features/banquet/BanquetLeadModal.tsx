@@ -18,6 +18,7 @@ import {
 } from '../../config/appConfig';
 import { BANQUET_FORMATS, BANQUET_PRESETS } from '../../data/banquetMenu';
 import { submitBanquetLead } from '../../services/api';
+import type { VkAppModule } from '../../types/app';
 import type { BanquetLeadPayload } from '../../types/banquet';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { formatRuDate, type BanquetApi } from './useBanquetState';
@@ -26,6 +27,7 @@ interface BanquetLeadModalProps {
   isOpen: boolean;
   banquet: BanquetApi;
   defaultGuestName?: string;
+  vkModule?: VkAppModule;
   isVkApp?: boolean;
   shareCopied?: boolean;
   onShareClick?: () => void;
@@ -41,6 +43,7 @@ export function BanquetLeadModal({
   isOpen,
   banquet,
   defaultGuestName = '',
+  vkModule = 'web',
   isVkApp = false,
   shareCopied = false,
   onShareClick,
@@ -114,12 +117,34 @@ export function BanquetLeadModal({
       BANQUET_PRESETS.find((p) => p.id === state.presetId) ??
       BANQUET_PRESETS[1];
 
+    const sourceLabel =
+      vkModule === 'vk-banquet'
+        ? 'VK Mini App (Банкеты)'
+        : vkModule === 'vk-menu'
+          ? 'VK Mini App (Меню)'
+          : 'Сайт волна-лаундж.рф';
+
+    const itemsText =
+      state.kitchenMode === 'preset'
+        ? `Ориентир «${presetMeta.title}» (~${presetMeta.pricePerGuest.toLocaleString('ru-RU')} ₽/гость × ${state.guests} чел.)`
+        : totals.selectedLines.length > 0
+          ? totals.selectedLines
+              .map(
+                (line, idx) =>
+                  `${idx + 1}. ${line.item.name}${line.item.weight ? ` (${line.item.weight})` : ''} × ${line.quantity} — ${line.lineTotal.toLocaleString('ru-RU')} ₽`,
+              )
+              .join('\n')
+          : 'Меню уточним вместе с менеджером (0 ₽)';
+
     const payload: BanquetLeadPayload = {
       type: 'banquet',
+      source: vkModule,
+      sourceLabel,
       code,
       format: state.format,
       formatLabel: formatMeta.title,
       date: formatRuDate(state.selectedDate),
+      dateIso: state.selectedDate ?? '',
       guests: state.guests,
       hours: state.hours,
       startTime: state.startTime,
@@ -128,11 +153,18 @@ export function BanquetLeadModal({
       kitchenSummary:
         state.kitchenMode === 'preset'
           ? `${presetMeta.title} (~${presetMeta.pricePerGuest} ₽/гость)`
-          : `Собранное меню (${totals.customItemsCount} порц.)`,
+          : totals.customItemsCount > 0
+            ? `Собранное меню (${totals.customItemsCount} порц.)`
+            : 'Уточним с менеджером (0 ₽)',
+      baseRent: totals.baseRent,
+      extraHours: totals.extraHours,
+      extraRent: totals.extraRent,
       rentCost: totals.totalRent,
       kitchenCost: totals.kitchenCost,
       totalCost: totals.totalCost,
+      perGuestCost: totals.perGuestCost,
       prepay: totals.prepay,
+      customItemsCount: totals.customItemsCount,
       name: name.trim(),
       contact: contact.trim(),
       wishes: wishes.trim(),
@@ -145,6 +177,7 @@ export function BanquetLeadModal({
         quantity: line.quantity,
         total: line.lineTotal,
       })),
+      itemsText,
       text: estimateText,
     };
 
@@ -158,7 +191,13 @@ export function BanquetLeadModal({
     setSubmitted(true);
   };
 
-  const telegramShareUrl = `${TG_MANAGER}?text=${encodeURIComponent(estimateText)}`;
+  // Telegram deep-link ?text= has practical URL length limits (~2000 chars);
+  // keep the full estimate in clipboard and GAS bot while capping the URL text safely.
+  const safeTelegramText =
+    estimateText.length > 1600
+      ? `${estimateText.slice(0, 1520).trimEnd()}\n…\n(Полный список блюд скопирован в буфер обмена и отправлен в бот)`
+      : estimateText;
+  const telegramShareUrl = `${TG_MANAGER}?text=${encodeURIComponent(safeTelegramText)}`;
 
   return (
     <SheetModal

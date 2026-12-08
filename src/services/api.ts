@@ -123,6 +123,7 @@ async function postToGasWebApp(payload: unknown): Promise<LeadSubmitResult> {
   try {
     const response = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
+      redirect: 'follow',
       headers: {
         'Content-Type': 'text/plain;charset=utf-8',
       },

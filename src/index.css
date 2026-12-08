@@ -392,3 +392,46 @@ html[data-theme="light"] .lounge-surface-elevated {
   background-color: #f3ede1;
   border-color: rgba(24, 29, 39, 0.1);
 }
+
+/* ============================================================================
+   ПЕЧАТЬ / СОХРАНЕНИЕ PDF-БЛАНКА БАНКЕТНОЙ СМЕТЫ (A4)
+   ============================================================================ */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  html[data-theme="light"],
+  body,
+  html[data-theme="light"] body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #181d27 !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .banquet-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #181d27 !important;
+    box-shadow: none !important;
+  }
+
+  .banquet-print-sheet thead {
+    display: table-header-group;
+  }
+
+  .banquet-print-row,
+  .banquet-print-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

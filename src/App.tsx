@@ -10,6 +10,7 @@ import { Header } from './components/Header';
 import { KitchenClosedToast } from './components/KitchenClosedToast';
 import { ModeControls } from './components/ModeControls';
 import { ThemeTransitionOverlay } from './components/ThemeTransitionOverlay';
+import { BanquetPrintSheet } from './features/banquet/BanquetPrintSheet';
 import { useBanquetState } from './features/banquet/useBanquetState';
 import { useHallCart } from './features/cart/useHallCart';
 import { HallMenuView } from './features/menu/HallMenuView';
@@ -320,7 +321,12 @@ export default function App() {
     vk.vkModule === 'vk-banquet' && activeMode === 'hall';
 
   return (
-    <div className="dock-clearance flex min-h-dvh flex-col">
+    <>
+      <div
+        className={`dock-clearance flex min-h-dvh flex-col ${
+          activeMode === 'banquet' ? 'print:hidden' : ''
+        }`}
+      >
       <Header
         schedule={schedule}
         pwa={pwa}
@@ -478,6 +484,7 @@ export default function App() {
             isOpen={true}
             banquet={banquet}
             defaultGuestName={vk.user?.fullName || vk.user?.firstName || ''}
+            vkModule={vk.vkModule}
             isVkApp={vk.isVkApp}
             shareCopied={shareCopied}
             onShareClick={() => void handleShareApp()}
@@ -539,6 +546,9 @@ export default function App() {
         phase={daylightTheme.transitionPhase}
         targetTheme={daylightTheme.transitionTargetTheme}
       />
-    </div>
+      </div>
+
+      {activeMode === 'banquet' ? <BanquetPrintSheet banquet={banquet} /> : null}
+    </>
   );
 }

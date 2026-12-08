@@ -80,20 +80,28 @@ export interface BanquetTotals {
 
 export interface BanquetLeadPayload {
   type: 'banquet';
+  source: 'web' | 'vk-menu' | 'vk-banquet';
+  sourceLabel: string;
   code: string;
   format: BanquetFormatId;
   formatLabel: string;
   date: string;
+  dateIso: string;
   guests: number;
   hours: number;
   startTime: string;
   occasion: string;
   kitchenMode: BanquetKitchenMode;
   kitchenSummary: string;
+  baseRent: number;
+  extraHours: number;
+  extraRent: number;
   rentCost: number;
   kitchenCost: number;
   totalCost: number;
+  perGuestCost: number;
   prepay: number;
+  customItemsCount: number;
   name: string;
   contact: string;
   wishes: string;
@@ -106,5 +114,6 @@ export interface BanquetLeadPayload {
     quantity: number;
     total: number;
   }[];
+  itemsText: string;
   text: string;
 }
