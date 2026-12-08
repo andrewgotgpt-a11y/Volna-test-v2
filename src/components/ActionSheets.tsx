@@ -271,6 +271,7 @@ export function ActionSheets({
 
       {activeSheet === 'review' ? (
         <ReviewModalContent
+          vkModule={vkModule}
           onOpenLegalModal={onOpenLegalModal}
           onClose={onClose}
         />

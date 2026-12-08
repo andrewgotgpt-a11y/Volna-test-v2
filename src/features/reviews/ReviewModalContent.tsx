@@ -13,7 +13,11 @@ import {
   YANDEX_MAPS_URL,
 } from '../../config/appConfig';
 import { submitReview } from '../../services/api';
-import type { LegalModalType, ReviewCriterion } from '../../types/app';
+import type {
+  LegalModalType,
+  ReviewCriterion,
+  VkAppModule,
+} from '../../types/app';
 
 const REVIEW_CRITERIA: readonly ReviewCriterion[] = [
   'Кухня',
@@ -33,11 +37,25 @@ const RATING_LABELS: Record<number, string> = {
 };
 
 interface ReviewModalContentProps {
+  vkModule?: VkAppModule;
   onOpenLegalModal: (type: Exclude<LegalModalType, null>) => void;
   onClose: () => void;
 }
 
+function formatMoscowDateTime(date: Date): string {
+  const formatted = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+  return `${formatted} МСК`;
+}
+
 export function ReviewModalContent({
+  vkModule = 'web',
   onOpenLegalModal,
   onClose,
 }: ReviewModalContentProps) {
@@ -79,16 +97,28 @@ export function ReviewModalContent({
       return;
     }
 
+    const now = new Date();
+    const sourceLabel =
+      vkModule === 'vk-banquet'
+        ? 'VK Mini App (Банкеты)'
+        : vkModule === 'vk-menu'
+          ? 'VK Mini App (Меню)'
+          : 'Сайт волна-лаундж.рф';
+
     setSubmitting(true);
     try {
       const result = await submitReview({
         type: 'review',
         rating,
+        ratingLabel: RATING_LABELS[rating] ?? `${rating} из 5`,
         criteria: selectedCriteria,
         comment: comment.trim(),
         contact: contact.trim(),
         consent152fz: true,
-        createdAt: new Date().toISOString(),
+        source: vkModule,
+        sourceLabel,
+        moscowTime: formatMoscowDateTime(now),
+        createdAt: now.toISOString(),
       });
 
       if (!result.ok) {

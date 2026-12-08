@@ -46,9 +46,13 @@ export type ReviewCriterion =
 export interface ReviewPayload {
   type: 'review';
   rating: number;
+  ratingLabel: string;
   criteria: ReviewCriterion[];
   comment: string;
   contact: string;
   consent152fz: boolean;
+  source: VkAppModule;
+  sourceLabel: string;
+  moscowTime: string;
   createdAt: string;
 }
