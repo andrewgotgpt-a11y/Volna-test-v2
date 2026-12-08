@@ -1,4 +1,5 @@
 import type { MenuItem } from '../types/menu';
+import { DISH_IMAGES } from './dishImages';
 
 export const FRYER_ITEMS: readonly MenuItem[] = [
   {
@@ -140,7 +141,7 @@ export const DESSERT_ITEMS: readonly MenuItem[] = [
     tag: 'Авторский десерт',
     description:
       'Печёные панкейки с неброской ванилью и ноткой корицы. Подаются со сгущёнкой, солёной карамелью, сублимированной малиной и дроблёными орешками',
-    image: './img/pancake_dessert.jpg',
+    image: DISH_IMAGES.pancakeDessert,
     nutrition: { kcal: 470, protein: 10, fat: 17, carbs: 69 },
   },
   {
@@ -153,7 +154,7 @@ export const DESSERT_ITEMS: readonly MenuItem[] = [
     isHit: true,
     description:
       'Песочная основа, воздушный сливочно-сырный мусс и стружка тёмного шоколада. Ягодный соус или топпинг на выбор (+60 ₽)',
-    image: './img/cheesecake_jar.jpg',
+    image: DISH_IMAGES.cheesecakeJar,
     nutrition: { kcal: 520, protein: 9, fat: 34, carbs: 45 },
   },
   {

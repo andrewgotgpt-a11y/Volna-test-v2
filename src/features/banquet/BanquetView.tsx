@@ -1,9 +1,11 @@
 import {
+  ArrowRight,
   Check,
   Clock,
   Minus,
   Plus,
   Send,
+  Share2,
   Users,
   UtensilsCrossed,
   Wine,
@@ -36,6 +38,10 @@ interface BanquetViewProps {
   activeMenuCategory: BanquetCategoryId;
   onMenuCategoryChange: (categoryId: BanquetCategoryId) => void;
   onOpenLeadModal: () => void;
+  isVkBanquet?: boolean;
+  shareCopied?: boolean;
+  onShareClick?: () => void;
+  onOpenHallMenu?: () => void;
 }
 
 export function BanquetView({
@@ -47,6 +53,10 @@ export function BanquetView({
   activeMenuCategory,
   onMenuCategoryChange,
   onOpenLeadModal,
+  isVkBanquet = false,
+  shareCopied = false,
+  onShareClick,
+  onOpenHallMenu,
 }: BanquetViewProps) {
   const { state, totals } = banquet;
 
@@ -566,6 +576,47 @@ export function BanquetView({
         <p className="mt-3 text-[11px] leading-relaxed text-white/45">
           {BANQUET_BOOKING_TERMS}
         </p>
+
+        {isVkBanquet && (onShareClick || onOpenHallMenu) ? (
+          <div className="mt-4 flex flex-col gap-2 border-t border-white/[0.08] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+            {onShareClick ? (
+              <button
+                type="button"
+                onClick={onShareClick}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-[#171b22] px-4 text-xs font-medium text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check
+                      className="h-4 w-4 text-[#34d399]"
+                      aria-hidden="true"
+                    />
+                    <span>Ссылка скопирована</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2
+                      className="h-4 w-4 text-[#c5a059]"
+                      aria-hidden="true"
+                    />
+                    <span>Поделиться калькулятором</span>
+                  </>
+                )}
+              </button>
+            ) : null}
+
+            {onOpenHallMenu ? (
+              <button
+                type="button"
+                onClick={onOpenHallMenu}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#f3e1b9]/85 underline-offset-4 transition-colors hover:text-[#f3e1b9] hover:underline"
+              >
+                <span>Посмотреть основное меню зала</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </section>
     </div>
   );

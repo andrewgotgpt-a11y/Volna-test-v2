@@ -1,62 +1,75 @@
 import { ArrowUpRight } from 'lucide-react';
 import { CLOUDTIPS_URL } from '../config/appConfig';
-import type { ActiveSheet, AppMode } from '../types/app';
+import type { ActiveSheet, AppMode, VkAppModule } from '../types/app';
 
 interface ModeControlsProps {
   activeMode: AppMode;
+  vkModule: VkAppModule;
   onModeChange: (mode: AppMode) => void;
   onOpenSheet: (sheet: Exclude<ActiveSheet, null>) => void;
 }
 
 export function ModeControls({
   activeMode,
+  vkModule,
   onModeChange,
   onOpenSheet,
 }: ModeControlsProps) {
+  // Dedicated VK Banquet Mini App uses its own contextual navigation bar
+  if (vkModule === 'vk-banquet') {
+    return null;
+  }
+
+  const showModeSwitcher = vkModule === 'web';
+
   return (
     <section
       aria-label="Переключение режима и быстрые действия"
       className="mx-auto max-w-5xl px-4 pt-3.5 pb-2 sm:px-6 sm:pt-5"
     >
-      {/* Primary 2-tab mode switcher (no dish count on Banquet button) */}
-      <div
-        role="tablist"
-        aria-label="Режим меню"
-        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-[#171b22] p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeMode === 'hall'}
-          onClick={() => onModeChange('hall')}
-          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 sm:text-sm ${
-            activeMode === 'hall'
-              ? 'bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317] shadow-sm'
-              : 'text-white/75 hover:bg-white/[0.04] hover:text-[#f3e1b9]'
-          }`}
+      {/* Primary 2-tab mode switcher (visible on full website, hidden inside dedicated VK Menu Mini App) */}
+      {showModeSwitcher ? (
+        <div
+          role="tablist"
+          aria-label="Режим меню"
+          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-[#171b22] p-1"
         >
-          <span aria-hidden="true">🍽</span>
-          <span>Меню зала</span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMode === 'hall'}
+            onClick={() => onModeChange('hall')}
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 sm:text-sm ${
+              activeMode === 'hall'
+                ? 'bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317] shadow-sm'
+                : 'text-white/75 hover:bg-white/[0.04] hover:text-[#f3e1b9]'
+            }`}
+          >
+            <span aria-hidden="true">🍽</span>
+            <span>Меню зала</span>
+          </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeMode === 'banquet'}
-          onClick={() => onModeChange('banquet')}
-          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 sm:text-sm ${
-            activeMode === 'banquet'
-              ? 'bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317] shadow-sm'
-              : 'text-white/75 hover:bg-white/[0.04] hover:text-[#f3e1b9]'
-          }`}
-        >
-          <span aria-hidden="true">🎉</span>
-          <span>Банкеты и меню</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMode === 'banquet'}
+            onClick={() => onModeChange('banquet')}
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 sm:text-sm ${
+              activeMode === 'banquet'
+                ? 'bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317] shadow-sm'
+                : 'text-white/75 hover:bg-white/[0.04] hover:text-[#f3e1b9]'
+            }`}
+          >
+            <span aria-hidden="true">🎉</span>
+            <span>Банкеты и меню</span>
+          </button>
+        </div>
+      ) : null}
 
       {/* 4 prominent main-screen actions including direct Tips for the team */}
-      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+      <div
+        className={`${showModeSwitcher ? 'mt-2.5' : ''} grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5`}
+      >
         <button
           type="button"
           onClick={() => onOpenSheet('booking')}

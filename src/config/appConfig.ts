@@ -6,6 +6,8 @@ export const ADDRESS_SHORT = 'Социалистическая, 33';
 export const CITY_NAME = 'Череповец';
 export const VENUE_NAME = 'ВОЛНА ЛАУНДЖ';
 export const AGE_BADGE = '18+';
+export const SITE_ORIGIN_PUNYCODE = 'https://xn----7sbbfnm4acpee0e.xn--p1ai';
+export const SITE_ORIGIN_DISPLAY = 'https://волна-лаундж.рф';
 
 export const MAP_2GIS_URL = 'https://go.2gis.com/W6HFP';
 export const YANDEX_MAPS_URL = 'https://yandex.ru/maps/-/CXwabJLK';

@@ -46,7 +46,7 @@ interface HallMenuViewProps {
   onActiveSectionChange: (sectionId: MenuSectionId) => void;
   scrollTargetSection: MenuSectionId | null;
   onScrollTargetHandled: () => void;
-  onOpenBanquetMatch: (categoryId: BanquetCategoryId, query: string) => void;
+  onOpenBanquetMatch?: (categoryId: BanquetCategoryId, query: string) => void;
   onKitchenLockedAttempt: () => void;
 }
 
@@ -87,22 +87,27 @@ function matchesFilterAndSearch(
   return haystack.includes(query);
 }
 
-function scrollElementIntoView(elementId: string) {
+function getStickyBarOffset(): number {
+  const stickyBar = document.querySelector<HTMLElement>(
+    '[data-sticky-menu-bar="true"]',
+  );
+  return stickyBar ? Math.ceil(stickyBar.getBoundingClientRect().height) + 10 : 126;
+}
+
+function scrollElementIntoView(
+  elementId: string,
+  behavior: ScrollBehavior = 'smooth',
+) {
   const target = document.getElementById(elementId);
   if (!target) {
     return;
   }
-  const stickyBar = document.querySelector<HTMLElement>(
-    '[data-sticky-menu-bar="true"]',
-  );
-  const stickyOffset = stickyBar
-    ? Math.ceil(stickyBar.getBoundingClientRect().height) + 12
-    : 126;
+  const stickyOffset = getStickyBarOffset();
   const targetTop =
     target.getBoundingClientRect().top + window.scrollY - stickyOffset;
   window.scrollTo({
-    top: Math.max(0, targetTop),
-    behavior: 'smooth',
+    top: Math.max(0, Math.round(targetTop)),
+    behavior,
   });
 }
 
@@ -122,6 +127,11 @@ export function HallMenuView({
   const [detailItem, setDetailItem] = useState<MenuItem | null>(null);
   const [variantItem, setVariantItem] = useState<MenuItem | null>(null);
   const programmaticScrollUntilRef = useRef<number>(0);
+  const lastReportedSectionRef = useRef<MenuSectionId>(activeSectionId);
+
+  useEffect(() => {
+    lastReportedSectionRef.current = activeSectionId;
+  }, [activeSectionId]);
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
@@ -194,24 +204,26 @@ export function HallMenuView({
     filteredData.snacks.length +
     filteredData.corkage.length +
     filteredData.promos.length +
-    filteredData.banquetMatches.length;
+    (onOpenBanquetMatch ? filteredData.banquetMatches.length : 0);
 
   const handleSelectSection = useCallback(
     (sectionId: MenuSectionId) => {
-      programmaticScrollUntilRef.current = Date.now() + 800;
+      programmaticScrollUntilRef.current = Date.now() + 950;
+      lastReportedSectionRef.current = sectionId;
       onActiveSectionChange(sectionId);
+
+      const jump = () => {
+        scrollElementIntoView(`section-${sectionId}`, 'smooth');
+      };
+
       if (isFiltering) {
         setSearchQuery('');
         setActiveFilter('all');
         window.requestAnimationFrame(() => {
-          window.setTimeout(() => {
-            scrollElementIntoView(`section-${sectionId}`);
-          }, 50);
+          window.setTimeout(jump, 40);
         });
       } else {
-        window.requestAnimationFrame(() => {
-          scrollElementIntoView(`section-${sectionId}`);
-        });
+        window.requestAnimationFrame(jump);
       }
     },
     [isFiltering, onActiveSectionChange],
@@ -228,58 +240,78 @@ export function HallMenuView({
     onScrollTargetHandled();
   }, [scrollTargetSection, handleSelectSection, onScrollTargetHandled]);
 
-  // ScrollSpy via IntersectionObserver
+  // Exact ScrollSpy based on live viewport position relative to StickyMenuBar bottom
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') {
-      return;
-    }
-
     const sectionIds = MENU_SECTIONS.map((s) => s.id);
-    const visibleRatios = new Map<MenuSectionId, number>();
+    let rafId: number | null = null;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = entry.target.getAttribute(
-            'data-section-id',
-          ) as MenuSectionId | null;
-          if (!id) {
-            continue;
-          }
-          if (entry.isIntersecting) {
-            visibleRatios.set(id, entry.intersectionRatio);
-          } else {
-            visibleRatios.delete(id);
-          }
-        }
-
-        if (Date.now() < programmaticScrollUntilRef.current) {
-          return;
-        }
-
-        if (visibleRatios.size > 0) {
-          for (const id of sectionIds) {
-            if (visibleRatios.has(id)) {
-              onActiveSectionChange(id);
-              break;
-            }
-          }
-        }
-      },
-      {
-        rootMargin: '-125px 0px -65% 0px',
-        threshold: [0, 0.15, 0.35],
-      },
-    );
-
-    for (const id of sectionIds) {
-      const el = document.getElementById(`section-${id}`);
-      if (el) {
-        observer.observe(el);
+    const evaluateActiveSection = () => {
+      rafId = null;
+      if (Date.now() < programmaticScrollUntilRef.current) {
+        return;
       }
-    }
 
-    return () => observer.disconnect();
+      const stickyBar = document.querySelector<HTMLElement>(
+        '[data-sticky-menu-bar="true"]',
+      );
+      const activationLine = stickyBar
+        ? stickyBar.getBoundingClientRect().bottom + 24
+        : 144;
+
+      const mounted: { id: MenuSectionId; top: number }[] = [];
+      for (const id of sectionIds) {
+        const el = document.getElementById(`section-${id}`);
+        if (el) {
+          mounted.push({ id, top: el.getBoundingClientRect().top });
+        }
+      }
+
+      if (mounted.length === 0) {
+        return;
+      }
+
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+
+      let resolved: MenuSectionId = mounted[0].id;
+      if (nearBottom) {
+        resolved = mounted[mounted.length - 1].id;
+      } else {
+        for (const entry of mounted) {
+          if (entry.top <= activationLine) {
+            resolved = entry.id;
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (resolved !== lastReportedSectionRef.current) {
+        lastReportedSectionRef.current = resolved;
+        onActiveSectionChange(resolved);
+      }
+    };
+
+    const scheduleEvaluation = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(evaluateActiveSection);
+      }
+    };
+
+    window.addEventListener('scroll', scheduleEvaluation, { passive: true });
+    window.addEventListener('resize', scheduleEvaluation, { passive: true });
+
+    // Sync once after filter/layout changes settle
+    scheduleEvaluation();
+
+    return () => {
+      window.removeEventListener('scroll', scheduleEvaluation);
+      window.removeEventListener('resize', scheduleEvaluation);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, [onActiveSectionChange, isFiltering]);
 
   const handleOpenVariants = useCallback((item: MenuItem) => {
@@ -431,214 +463,262 @@ export function HallMenuView({
           </div>
         ) : (
           <div className="divide-y divide-white/[0.06]">
-            {/* 1. Кухня Антона Чистякова */}
-            {renderGroupedSection(sectionMetaById.kitchen, filteredData.kitchen)}
-
-            {/* 2. Горячий фритюр и соусы */}
-            {filteredData.fryer.length > 0 || filteredData.sauces.length > 0 ? (
-              <section
-                id="section-fryer"
-                data-section-id="fryer"
-                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
-              >
-                {renderSectionHeader(sectionMetaById.fryer)}
-
-                {filteredData.fryer.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                    {filteredData.fryer.map((item) => (
-                      <MenuCard
-                        key={item.id}
-                        item={item}
-                        qty={cart.getItemQuantity(item.id)}
-                        onAddMenuItem={cart.addMenuItem}
-                        onDecrementKey={cart.decrementKey}
-                        onOpenDetail={setDetailItem}
-                        onOpenVariants={handleOpenVariants}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-
-                <SauceChipsBlock sauces={filteredData.sauces} cart={cart} />
-              </section>
-            ) : null}
-
-            {/* 3. Фирменные десерты */}
-            {filteredData.desserts.length > 0 ? (
-              <section
-                id="section-desserts"
-                data-section-id="desserts"
-                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
-              >
-                {renderSectionHeader(sectionMetaById.desserts)}
-
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                  {filteredData.desserts.map((item) => (
-                    <MenuCard
-                      key={item.id}
-                      item={item}
-                      qty={cart.getItemQuantity(item.id)}
-                      onAddMenuItem={cart.addMenuItem}
-                      onDecrementKey={cart.decrementKey}
-                      onOpenDetail={setDetailItem}
-                      onOpenVariants={handleOpenVariants}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
-            {/* 4. Паровые коктейли */}
-            {filteredData.hookah.length > 0 || !isFiltering ? (
-              <section
-                id="section-hookah"
-                data-section-id="hookah"
-                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
-              >
-                {renderSectionHeader(sectionMetaById.hookah)}
-
-                {!isFiltering ? <HookahShowcase cart={cart} /> : null}
-
-                {filteredData.hookah.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                    {filteredData.hookah.map((item) => (
-                      <MenuCard
-                        key={item.id}
-                        item={item}
-                        qty={cart.getItemQuantity(item.id)}
-                        onAddMenuItem={cart.addMenuItem}
-                        onDecrementKey={cart.decrementKey}
-                        onOpenDetail={setDetailItem}
-                        onOpenVariants={handleOpenVariants}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-
-                <p className="mt-3 rounded-xl border border-white/[0.06] bg-[#171b22]/70 px-3.5 py-2.5 text-xs leading-relaxed text-white/60">
-                  {HOOKAH_WEEKEND_NOTE}
-                </p>
-              </section>
-            ) : null}
-
-            {/* 5. Бар */}
-            {filteredData.bar.length > 0 ? (
-              <div className="pb-6">
-                {renderGroupedSection(sectionMetaById.bar, filteredData.bar)}
-              </div>
-            ) : null}
-
-            {/* 6. Чай, кофе и лимонады */}
-            {filteredData.teaCoffee.length > 0 ? (
-              <div className="pb-6">
-                {renderGroupedSection(
-                  sectionMetaById['tea-coffee'],
-                  filteredData.teaCoffee,
-                )}
-              </div>
-            ) : null}
-
-            {/* 7. Снеки и пробковый сбор */}
-            {filteredData.snacks.length > 0 ||
-            filteredData.corkage.length > 0 ? (
-              <section
-                id="section-snacks"
-                data-section-id="snacks"
-                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
-              >
-                {renderSectionHeader(sectionMetaById.snacks)}
-
-                {filteredData.snacks.length > 0 ? (
-                  <div className="mb-6">
-                    <div className="mb-2.5 flex items-center gap-3">
-                      <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
-                        Снеки к пиву & хрустящие закуски
-                      </h3>
-                      <div
-                        className="h-px flex-1 bg-white/[0.08]"
-                        aria-hidden="true"
-                      />
+            {MENU_SECTIONS.map((section) => {
+              switch (section.id) {
+                case 'kitchen':
+                  return (
+                    <div key="kitchen" className="pb-6">
+                      {renderGroupedSection(
+                        sectionMetaById.kitchen,
+                        filteredData.kitchen,
+                      )}
                     </div>
-                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                      {filteredData.snacks.map((item) => (
-                        <MenuCard
-                          key={item.id}
-                          item={item}
-                          qty={cart.getItemQuantity(item.id)}
-                          onAddMenuItem={cart.addMenuItem}
-                          onDecrementKey={cart.decrementKey}
-                          onOpenDetail={setDetailItem}
-                          onOpenVariants={handleOpenVariants}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+                  );
 
-                {filteredData.corkage.length > 0 ? (
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-3">
-                      <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
-                        Пробковый сбор (за 1 единицу)
-                      </h3>
-                      <div
-                        className="h-px flex-1 bg-white/[0.08]"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                      {filteredData.corkage.map((item) => (
-                        <MenuCard
-                          key={item.id}
-                          item={item}
-                          qty={cart.getItemQuantity(item.id)}
-                          onAddMenuItem={cart.addMenuItem}
-                          onDecrementKey={cart.decrementKey}
-                          onOpenDetail={setDetailItem}
-                          onOpenVariants={handleOpenVariants}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-
-            {/* 8. Постоянные акции */}
-            {filteredData.promos.length > 0 ? (
-              <section
-                id="section-promos"
-                data-section-id="promos"
-                className="menu-section-opt scroll-mt-[126px] pt-7 pb-4"
-              >
-                {renderSectionHeader(sectionMetaById.promos)}
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredData.promos.map((promo) => (
-                    <div
-                      key={promo.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[#c5a059]/30 bg-[#171b22] p-4"
+                case 'fryer':
+                  if (
+                    filteredData.fryer.length === 0 &&
+                    filteredData.sauces.length === 0
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <section
+                      key="fryer"
+                      id="section-fryer"
+                      data-section-id="fryer"
+                      className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
                     >
-                      <div>
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c5a059]">
-                          <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{promo.badge}</span>
+                      {renderSectionHeader(sectionMetaById.fryer)}
+
+                      {filteredData.fryer.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                          {filteredData.fryer.map((item) => (
+                            <MenuCard
+                              key={item.id}
+                              item={item}
+                              qty={cart.getItemQuantity(item.id)}
+                              onAddMenuItem={cart.addMenuItem}
+                              onDecrementKey={cart.decrementKey}
+                              onOpenDetail={setDetailItem}
+                              onOpenVariants={handleOpenVariants}
+                            />
+                          ))}
                         </div>
-                        <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-[#f3e1b9]">
-                          {promo.title}
-                        </h3>
-                        <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                          {promo.description}
-                        </p>
-                      </div>
+                      ) : null}
+
+                      <SauceChipsBlock sauces={filteredData.sauces} cart={cart} />
+                    </section>
+                  );
+
+                case 'hookah':
+                  if (filteredData.hookah.length === 0 && isFiltering) {
+                    return null;
+                  }
+                  return (
+                    <section
+                      key="hookah"
+                      id="section-hookah"
+                      data-section-id="hookah"
+                      className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
+                    >
+                      {renderSectionHeader(sectionMetaById.hookah)}
+
+                      {!isFiltering ? <HookahShowcase cart={cart} /> : null}
+
+                      {filteredData.hookah.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                          {filteredData.hookah.map((item) => (
+                            <MenuCard
+                              key={item.id}
+                              item={item}
+                              qty={cart.getItemQuantity(item.id)}
+                              onAddMenuItem={cart.addMenuItem}
+                              onDecrementKey={cart.decrementKey}
+                              onOpenDetail={setDetailItem}
+                              onOpenVariants={handleOpenVariants}
+                            />
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <p className="mt-3 rounded-xl border border-white/[0.06] bg-[#171b22]/70 px-3.5 py-2.5 text-xs leading-relaxed text-white/60">
+                        {HOOKAH_WEEKEND_NOTE}
+                      </p>
+                    </section>
+                  );
+
+                case 'tea-coffee':
+                  if (filteredData.teaCoffee.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <div key="tea-coffee" className="pb-6">
+                      {renderGroupedSection(
+                        sectionMetaById['tea-coffee'],
+                        filteredData.teaCoffee,
+                      )}
                     </div>
-                  ))}
-                </div>
-              </section>
-            ) : null}
+                  );
+
+                case 'desserts':
+                  if (filteredData.desserts.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <section
+                      key="desserts"
+                      id="section-desserts"
+                      data-section-id="desserts"
+                      className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
+                    >
+                      {renderSectionHeader(sectionMetaById.desserts)}
+
+                      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                        {filteredData.desserts.map((item) => (
+                          <MenuCard
+                            key={item.id}
+                            item={item}
+                            qty={cart.getItemQuantity(item.id)}
+                            onAddMenuItem={cart.addMenuItem}
+                            onDecrementKey={cart.decrementKey}
+                            onOpenDetail={setDetailItem}
+                            onOpenVariants={handleOpenVariants}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+
+                case 'bar':
+                  if (filteredData.bar.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <div key="bar" className="pb-6">
+                      {renderGroupedSection(
+                        sectionMetaById.bar,
+                        filteredData.bar,
+                      )}
+                    </div>
+                  );
+
+                case 'snacks':
+                  if (
+                    filteredData.snacks.length === 0 &&
+                    filteredData.corkage.length === 0
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <section
+                      key="snacks"
+                      id="section-snacks"
+                      data-section-id="snacks"
+                      className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
+                    >
+                      {renderSectionHeader(sectionMetaById.snacks)}
+
+                      {filteredData.snacks.length > 0 ? (
+                        <div className="mb-6">
+                          <div className="mb-2.5 flex items-center gap-3">
+                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
+                              Снеки к пиву & хрустящие закуски
+                            </h3>
+                            <div
+                              className="h-px flex-1 bg-white/[0.08]"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                            {filteredData.snacks.map((item) => (
+                              <MenuCard
+                                key={item.id}
+                                item={item}
+                                qty={cart.getItemQuantity(item.id)}
+                                onAddMenuItem={cart.addMenuItem}
+                                onDecrementKey={cart.decrementKey}
+                                onOpenDetail={setDetailItem}
+                                onOpenVariants={handleOpenVariants}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {filteredData.corkage.length > 0 ? (
+                        <div>
+                          <div className="mb-2.5 flex items-center gap-3">
+                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
+                              Пробковый сбор (за 1 единицу)
+                            </h3>
+                            <div
+                              className="h-px flex-1 bg-white/[0.08]"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                            {filteredData.corkage.map((item) => (
+                              <MenuCard
+                                key={item.id}
+                                item={item}
+                                qty={cart.getItemQuantity(item.id)}
+                                onAddMenuItem={cart.addMenuItem}
+                                onDecrementKey={cart.decrementKey}
+                                onOpenDetail={setDetailItem}
+                                onOpenVariants={handleOpenVariants}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                    </section>
+                  );
+
+                case 'promos':
+                  if (filteredData.promos.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <section
+                      key="promos"
+                      id="section-promos"
+                      data-section-id="promos"
+                      className="menu-section-opt scroll-mt-[126px] pt-7 pb-4"
+                    >
+                      {renderSectionHeader(sectionMetaById.promos)}
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                        {filteredData.promos.map((promo) => (
+                          <div
+                            key={promo.id}
+                            className="flex flex-col justify-between rounded-2xl border border-[#c5a059]/30 bg-[#171b22] p-4"
+                          >
+                            <div>
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c5a059]">
+                                <Gift
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{promo.badge}</span>
+                              </div>
+                              <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-[#f3e1b9]">
+                                {promo.title}
+                              </h3>
+                              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
+                                {promo.description}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+              }
+            })}
 
             {/* Global search cross-results from Banquet Menu */}
-            {filteredData.banquetMatches.length > 0 ? (
+            {onOpenBanquetMatch && filteredData.banquetMatches.length > 0 ? (
               <section
                 aria-label="Совпадения в банкетном меню"
                 className="pt-7 pb-4"

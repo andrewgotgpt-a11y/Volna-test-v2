@@ -1,4 +1,5 @@
 import type { MenuItem, MenuSubCategory } from '../types/menu';
+import { DISH_IMAGES } from './dishImages';
 
 export const KITCHEN_SUBCATEGORIES: readonly MenuSubCategory[] = [
   { id: 'kitchen-soups', label: 'Супы и завтрак' },
@@ -20,7 +21,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: '🌶 Пряный • Чили',
     description:
       'Пряный говяжий бульон с рисовой лапшой, куриным филе су-вид и кинзой. Подаётся с лаймом, базиликом и чили по желанию гостя',
-    image: './img/pho_ga.jpg',
+    image: DISH_IMAGES.phoGa,
     nutrition: { kcal: 365, protein: 29, fat: 11, carbs: 38 },
   },
   {
@@ -34,7 +35,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: 'Классика',
     description:
       'Янтарный бульон с яичной лапшой, филе цыплёнка, отварным яйцом, тёртой морковью, болгарским перцем и зеленью. Подаётся с сухариками',
-    image: './img/chicken_soup.jpg',
+    image: DISH_IMAGES.chickenSoup,
     nutrition: { kcal: 320, protein: 26, fat: 10, carbs: 31 },
   },
   {
@@ -49,7 +50,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isNew: true,
     description:
       'Бархатистый крем-суп из белых грибов и шампиньонов на сливках с хрустящими крекерами с ароматными травами',
-    image: './img/mushroom_soup.jpg',
+    image: DISH_IMAGES.mushroomSoup,
     nutrition: { kcal: 345, protein: 9, fat: 24, carbs: 23 },
   },
   {
@@ -64,7 +65,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isNew: true,
     description:
       'Запечённые пряные панкейки с прованскими травами, ароматной ветчиной, яйцом, спелыми томатами, сыром чеддер и фирменным соусом',
-    image: './img/english_breakfast.jpg',
+    image: DISH_IMAGES.englishBreakfast,
     nutrition: { kcal: 560, protein: 24, fat: 30, carbs: 48 },
   },
 
@@ -81,7 +82,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isHit: true,
     description:
       'Нежное филе цыплёнка су-вид, хрустящий айсберг, пармезан, сочные томаты черри, перепелиные яйца, гренки и классический соус',
-    image: './img/caesar_salad.jpg',
+    image: DISH_IMAGES.caesarSalad,
     nutrition: { kcal: 410, protein: 26, fat: 25, carbs: 20 },
   },
   {
@@ -95,7 +96,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: 'С печёными начос',
     description:
       'Хрустящий болгарский перец, свежие огурцы, сочные томаты, айсберг, сыр фета, оливки и красный лук с фирменной заправкой и вялеными томатами. С печёными начос',
-    image: './img/greek_salad.jpg',
+    image: DISH_IMAGES.greekSalad,
     nutrition: { kcal: 325, protein: 9, fat: 24, carbs: 18 },
   },
 
@@ -112,7 +113,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isHit: true,
     description:
       'Два хашбрауна с луком, котлета из говядины и свинины, рубленый бекон, айсберг, огурчики, томат и чеддер. С грибным и брусничным соусами',
-    image: './img/belarusian_burger.jpg',
+    image: DISH_IMAGES.belarusianBurger,
     nutrition: { kcal: 790, protein: 34, fat: 52, carbs: 46 },
   },
   {
@@ -127,7 +128,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isHit: true,
     description:
       'Панкейки с копчёной паприкой и прованскими травами, хашбраун с луком, бекон, томаты, айсберг, чеддер и фирменный медово-горчичный соус',
-    image: './img/pan_sandwich.jpg',
+    image: DISH_IMAGES.panSandwich,
     nutrition: { kcal: 620, protein: 20, fat: 36, carbs: 54 },
   },
   {
@@ -141,7 +142,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: 'Двойной сыр',
     description:
       'Подрумяненные треугольные тосты с филе грудки су-вид, беконом, двойной порцией сыра, слайсами огурца, салатом и белым соусом',
-    image: './img/sous_vide_sandwich.jpg',
+    image: DISH_IMAGES.sousVideSandwich,
     nutrition: { kcal: 545, protein: 31, fat: 29, carbs: 39 },
   },
   {
@@ -156,7 +157,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isNew: true,
     description:
       'Подрумяненная до лёгкого хруста тортилья с печёным перцем, томатами, филе цыплёнка су-вид, айсбергом, огурцом, моцареллой и соусом',
-    image: './img/fresh_roll.jpg',
+    image: DISH_IMAGES.freshRoll,
     nutrition: { kcal: 515, protein: 32, fat: 21, carbs: 49 },
   },
 
@@ -173,7 +174,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     isHit: true,
     description:
       'В слегка подпечённой тортилье: сочная котлета из говядины и свинины, сыр чеддер, томаты, яичница-глазунья, огурчики, айсберг и бургер-соус',
-    image: './img/beef_wrap.jpg',
+    image: DISH_IMAGES.beefWrap,
     nutrition: { kcal: 615, protein: 30, fat: 37, carbs: 40 },
   },
   {
@@ -187,7 +188,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: '🌶 С дымком',
     description:
       'Хрустящая тортилья с куриным филе су-вид, подпечённым болгарским перцем, кукурузой и моцареллой. С чипсами начос и соусом чипотле',
-    image: './img/chipotle_quesadilla.jpg',
+    image: DISH_IMAGES.chipotleQuesadilla,
     nutrition: { kcal: 530, protein: 29, fat: 25, carbs: 47 },
   },
   {
@@ -201,7 +202,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: 'С печёными начос',
     description:
       'Хрустящая тортилья с жаренными на сливочном масле грибами, мясным фаршем, моцареллой и дымно-грибным соусом с остринкой. С печёными начос',
-    image: './img/beef_mushroom_quesadilla.jpg',
+    image: DISH_IMAGES.beefMushroomQuesadilla,
     nutrition: { kcal: 590, protein: 27, fat: 34, carbs: 43 },
   },
   {
@@ -215,7 +216,7 @@ export const KITCHEN_ITEMS: readonly MenuItem[] = [
     tag: 'Горячая закуска',
     description:
       'Запечённые с луком хашбрауны под шапкой моцареллы с жаренными на сливочном масле шампиньонами, курочкой су-вид, беконом, зеленью и лёгким соусом',
-    image: './img/hashbrowns.jpg',
+    image: DISH_IMAGES.hashbrowns,
     nutrition: { kcal: 685, protein: 31, fat: 44, carbs: 41 },
   },
 ] as const;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Phone,
   Send,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import { SheetModal } from '../../components/SheetModal';
@@ -24,6 +25,10 @@ import { formatRuDate, type BanquetApi } from './useBanquetState';
 interface BanquetLeadModalProps {
   isOpen: boolean;
   banquet: BanquetApi;
+  defaultGuestName?: string;
+  isVkApp?: boolean;
+  shareCopied?: boolean;
+  onShareClick?: () => void;
   onClose: () => void;
 }
 
@@ -35,10 +40,14 @@ function generateEstimateCode(): string {
 export function BanquetLeadModal({
   isOpen,
   banquet,
+  defaultGuestName = '',
+  isVkApp = false,
+  shareCopied = false,
+  onShareClick,
   onClose,
 }: BanquetLeadModalProps) {
   const [code, setCode] = useState<string>(() => generateEstimateCode());
-  const [name, setName] = useState('');
+  const [name, setName] = useState(defaultGuestName);
   const [contact, setContact] = useState('');
   const [wishes, setWishes] = useState('');
   const [consent152fz, setConsent152fz] = useState(false);
@@ -46,6 +55,14 @@ export function BanquetLeadModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const userEditedNameRef = useRef(false);
+
+  // Sync VK profile name into input if guest hasn't manually edited it yet
+  useEffect(() => {
+    if (defaultGuestName && !userEditedNameRef.current) {
+      setName((current) => (current.trim().length === 0 ? defaultGuestName : current));
+    }
+  }, [defaultGuestName]);
 
   // Fresh code and reset submission state each time modal opens
   useEffect(() => {
@@ -54,8 +71,11 @@ export function BanquetLeadModal({
       setSubmitted(false);
       setCopied(false);
       setValidationError(null);
+      if (defaultGuestName && !userEditedNameRef.current) {
+        setName((current) => (current.trim().length === 0 ? defaultGuestName : current));
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, defaultGuestName]);
 
   const { state, totals } = banquet;
 
@@ -219,6 +239,32 @@ export function BanquetLeadModal({
                 </>
               )}
             </button>
+
+            {isVkApp && onShareClick ? (
+              <button
+                type="button"
+                onClick={onShareClick}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#171b22] px-4 text-xs font-medium text-white/80 transition-colors hover:border-[#c5a059]/40 hover:text-[#f3e1b9]"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check
+                      className="h-4 w-4 text-[#34d399]"
+                      aria-hidden="true"
+                    />
+                    <span>Ссылка на калькулятор скопирована</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2
+                      className="h-4 w-4 text-[#c5a059]"
+                      aria-hidden="true"
+                    />
+                    <span>Поделиться калькулятором в ВК</span>
+                  </>
+                )}
+              </button>
+            ) : null}
           </div>
 
           <p className="text-center text-xs text-white/45 tabular-nums">
@@ -255,7 +301,10 @@ export function BanquetLeadModal({
                 id="banquet-guest-name"
                 type="text"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  userEditedNameRef.current = true;
+                  setName(event.target.value);
+                }}
                 placeholder="Например, Анна"
                 autoComplete="name"
                 className="min-h-[44px] w-full rounded-xl border border-white/[0.1] bg-[#171b22] px-3.5 text-[16px] text-white placeholder:text-white/35 focus:border-[#c5a059]/60 focus:outline-none"

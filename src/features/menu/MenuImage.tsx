@@ -14,15 +14,29 @@ export function MenuImage({
   className = 'h-24 w-24',
   compact = true,
 }: MenuImageProps) {
+  const [retryCount, setRetryCount] = useState(0);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
+    setRetryCount(0);
     setHasError(false);
   }, [src]);
 
-  const encodedSrc = src ? encodeURI(src) : '';
+  const resolvedSrc = (() => {
+    if (!src) {
+      return '';
+    }
+    if (retryCount === 0 || src.startsWith('data:')) {
+      return src;
+    }
+    const sep = src.includes('?') ? '&' : '?';
+    return `${src}${sep}retry=${retryCount}`;
+  })();
 
-  if (!encodedSrc || hasError) {
+  const isExternalUrl =
+    resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://');
+
+  if (!resolvedSrc || hasError) {
     return (
       <div
         role="img"
@@ -70,13 +84,19 @@ export function MenuImage({
       className={`relative shrink-0 overflow-hidden bg-[#111317] ${className}`}
     >
       <img
-        src={encodedSrc}
+        src={resolvedSrc}
         alt={alt}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         draggable={false}
-        referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        referrerPolicy={isExternalUrl ? 'no-referrer' : undefined}
+        onError={() => {
+          if (retryCount < 1 && !src?.startsWith('data:')) {
+            setRetryCount(1);
+          } else {
+            setHasError(true);
+          }
+        }}
         className="h-full w-full select-none object-cover object-center"
       />
     </div>

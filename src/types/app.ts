@@ -1,5 +1,7 @@
 export type AppMode = 'hall' | 'banquet';
 
+export type VkAppModule = 'web' | 'vk-menu' | 'vk-banquet';
+
 export type ActiveSheet =
   | 'booking'
   | 'review'

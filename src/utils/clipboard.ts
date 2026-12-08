@@ -1,4 +1,18 @@
+import vkBridge from '@vkontakte/vk-bridge';
+
 export async function copyTextToClipboard(text: string): Promise<boolean> {
+  // Inside VK Mobile / Web Mini Apps, native VKWebAppCopyText is far more reliable than navigator.clipboard
+  if (vkBridge.isWebView()) {
+    try {
+      const result = await vkBridge.send('VKWebAppCopyText', { text });
+      if (result?.result) {
+        return true;
+      }
+    } catch {
+      // Fall through to standard browser clipboard
+    }
+  }
+
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);

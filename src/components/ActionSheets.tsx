@@ -35,6 +35,7 @@ import type {
   LegalModalType,
   ServiceModalType,
   VenueScheduleStatus,
+  VkAppModule,
 } from '../types/app';
 import type { MenuSectionId } from '../types/menu';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -44,6 +45,7 @@ import { SheetModal } from './SheetModal';
 interface ActionSheetsProps {
   activeSheet: ActiveSheet;
   activeMode: AppMode;
+  vkModule: VkAppModule;
   activeSectionId: MenuSectionId;
   schedule: VenueScheduleStatus;
   cart: HallCartApi;
@@ -87,6 +89,7 @@ const SHEET_META: Record<
 export function ActionSheets({
   activeSheet,
   activeMode,
+  vkModule,
   activeSectionId,
   schedule,
   cart,
@@ -100,6 +103,7 @@ export function ActionSheets({
   onInstallPwaClick,
   onKitchenLockedAttempt,
 }: ActionSheetsProps) {
+  const isVkApp = vkModule !== 'web';
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedWifi, setCopiedWifi] = useState(false);
 
@@ -124,12 +128,16 @@ export function ActionSheets({
   }
 
   const meta = SHEET_META[activeSheet];
+  const resolvedSubtitle =
+    activeSheet === 'services' && isVkApp
+      ? 'Wi-Fi, мини-игра, КБЖУ и контакты'
+      : meta.subtitle;
 
   return (
     <SheetModal
       isOpen={true}
       title={meta.title}
-      subtitle={meta.subtitle}
+      subtitle={resolvedSubtitle}
       disableEscape={disableEscape}
       onClose={onClose}
     >
@@ -242,20 +250,22 @@ export function ActionSheets({
             </a>
           </div>
 
-          {/* Banquet CTA at bottom instead of personal manager contacts */}
-          <div className="border-t border-white/[0.08] pt-3.5">
-            <button
-              type="button"
-              onClick={onGoToBanquet}
-              className="flex min-h-[50px] w-full items-center justify-between gap-2 rounded-xl border border-[#c5a059]/45 bg-[#182942]/80 px-4 text-sm font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#182942] active:scale-[0.99]"
-            >
-              <span>🎉 Смотреть банкетное предложение →</span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-[#c5a059]"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+          {/* Banquet CTA at bottom (hidden inside dedicated VK Online Menu Mini App) */}
+          {vkModule === 'web' ? (
+            <div className="border-t border-white/[0.08] pt-3.5">
+              <button
+                type="button"
+                onClick={onGoToBanquet}
+                className="flex min-h-[50px] w-full items-center justify-between gap-2 rounded-xl border border-[#c5a059]/45 bg-[#182942]/80 px-4 text-sm font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#182942] active:scale-[0.99]"
+              >
+                <span>🎉 Смотреть банкетное предложение →</span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[#c5a059]"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -359,34 +369,36 @@ export function ActionSheets({
               />
             </button>
 
-            <button
-              type="button"
-              onClick={onInstallPwaClick}
-              className="flex min-h-[54px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
-            >
-              <span className="flex items-center gap-3">
-                <Smartphone
-                  className="h-5 w-5 shrink-0 text-[#c5a059]"
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-white">
-                    📲 Установить меню на экран смартфона
-                  </span>
-                  <span className="block text-xs text-white/50">
-                    {pwa.isStandalone
-                      ? 'Приложение уже установлено'
-                      : pwa.canNativePrompt
-                        ? 'Быстрая установка в 1 нажатие (Android)'
-                        : 'Инструкция для iPhone (Safari) и Android'}
+            {!isVkApp ? (
+              <button
+                type="button"
+                onClick={onInstallPwaClick}
+                className="flex min-h-[54px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+              >
+                <span className="flex items-center gap-3">
+                  <Smartphone
+                    className="h-5 w-5 shrink-0 text-[#c5a059]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-white">
+                      📲 Установить меню на экран смартфона
+                    </span>
+                    <span className="block text-xs text-white/50">
+                      {pwa.isStandalone
+                        ? 'Приложение уже установлено'
+                        : pwa.canNativePrompt
+                          ? 'Быстрая установка в 1 нажатие (Android)'
+                          : 'Инструкция для iPhone (Safari) и Android'}
+                    </span>
                   </span>
                 </span>
-              </span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-white/45"
-                aria-hidden="true"
-              />
-            </button>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-white/45"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : null}
           </div>
 
           {/* Official lounge links (no personal contacts) */}

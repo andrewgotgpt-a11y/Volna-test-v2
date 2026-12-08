@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ActionSheets } from './components/ActionSheets';
 import { BackToTopButton } from './components/BackToTopButton';
 import { BottomDock } from './components/BottomDock';
@@ -15,6 +16,7 @@ import { HallMenuView } from './features/menu/HallMenuView';
 import { useDaylightTheme } from './hooks/useDaylightTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
+import { useVkMiniApp } from './hooks/useVkMiniApp';
 import type {
   ActiveSheet,
   AppMode,
@@ -59,7 +61,13 @@ function getInitialMode(): AppMode {
     return 'hall';
   }
   const params = new URLSearchParams(window.location.search);
-  return params.get('mode') === 'banquet' ? 'banquet' : 'hall';
+  const hash = window.location.hash.toLowerCase();
+  const wantsBanquet =
+    params.get('mode')?.toLowerCase() === 'banquet' ||
+    params.get('vk')?.toLowerCase() === 'banquet' ||
+    params.get('vk_view')?.toLowerCase() === 'banquet' ||
+    hash.includes('banquet');
+  return wantsBanquet ? 'banquet' : 'hall';
 }
 
 function readCookieChoice(): CookieConsentChoice | null {
@@ -78,6 +86,8 @@ function readCookieChoice(): CookieConsentChoice | null {
 }
 
 export default function App() {
+  const vk = useVkMiniApp();
+
   const [activeMode, setActiveMode] = useState<AppMode>(getInitialMode);
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [activeServiceModal, setActiveServiceModal] =
@@ -99,13 +109,31 @@ export default function App() {
     useState<BanquetCategoryId>('salads');
   const [banquetLeadOpen, setBanquetLeadOpen] = useState(false);
   const [kitchenToastVisible, setKitchenToastVisible] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const kitchenToastTimerRef = useRef<number | null>(null);
+  const shareCopiedTimerRef = useRef<number | null>(null);
 
   const schedule = useVenueSchedule();
   const cart = useHallCart();
   const banquet = useBanquetState();
   const pwa = usePWAInstall();
-  const daylightTheme = useDaylightTheme();
+  const daylightTheme = useDaylightTheme({
+    externalTheme: vk.isVkApp ? vk.vkAppearance : null,
+  });
+
+  // Sync VK Mini App module changes (e.g., hash change between #menu and #banquet)
+  useEffect(() => {
+    if (vk.vkModule === 'vk-banquet') {
+      setActiveMode('banquet');
+    } else if (vk.vkModule === 'vk-menu') {
+      setActiveMode('hall');
+    }
+  }, [vk.vkModule]);
+
+  // Keep native VK status bar & navigation bar colors matched to active theme
+  useEffect(() => {
+    vk.syncStatusBar(daylightTheme.theme);
+  }, [vk, daylightTheme.theme]);
 
   const dismissKitchenToast = useCallback(() => {
     if (kitchenToastTimerRef.current !== null) {
@@ -126,10 +154,27 @@ export default function App() {
     }, 3600);
   }, []);
 
+  const handleShareApp = useCallback(async () => {
+    const outcome = await vk.shareApp();
+    if (outcome === 'copied') {
+      if (shareCopiedTimerRef.current !== null) {
+        window.clearTimeout(shareCopiedTimerRef.current);
+      }
+      setShareCopied(true);
+      shareCopiedTimerRef.current = window.setTimeout(() => {
+        shareCopiedTimerRef.current = null;
+        setShareCopied(false);
+      }, 2200);
+    }
+  }, [vk]);
+
   useEffect(() => {
     return () => {
       if (kitchenToastTimerRef.current !== null) {
         window.clearTimeout(kitchenToastTimerRef.current);
+      }
+      if (shareCopiedTimerRef.current !== null) {
+        window.clearTimeout(shareCopiedTimerRef.current);
       }
     };
   }, []);
@@ -143,7 +188,21 @@ export default function App() {
 
   const handleSelectMode = useCallback(
     (mode: AppMode) => {
+      // Keep VK Online Menu Mini App strictly in Hall Menu module
+      if (vk.vkModule === 'vk-menu' && mode === 'banquet') {
+        return;
+      }
       setActiveMode(mode);
+      closeAllOverlays();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [closeAllOverlays, vk.vkModule],
+  );
+
+  const handleSelectBanquetTab = useCallback(
+    (tab: BanquetTab) => {
+      setActiveMode('banquet');
+      setBanquetTab(tab);
       closeAllOverlays();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -155,8 +214,11 @@ export default function App() {
       setActiveServiceModal(null);
       setActiveLegalModal(null);
 
-      // Context-aware "Выбор": in Banquet mode open Banquet Lead Modal directly
-      if (sheet === 'order' && activeMode === 'banquet') {
+      // Context-aware "Выбор / Смета": in Banquet mode or VK Banquet module open Banquet Lead Modal directly
+      if (
+        sheet === 'order' &&
+        (activeMode === 'banquet' || vk.vkModule === 'vk-banquet')
+      ) {
         setActiveSheet(null);
         setBanquetLeadOpen((open) => !open);
         return;
@@ -164,7 +226,7 @@ export default function App() {
       setBanquetLeadOpen(false);
       setActiveSheet((current) => (current === sheet ? null : sheet));
     },
-    [activeMode],
+    [activeMode, vk.vkModule],
   );
 
   const handleCloseSheet = useCallback(() => {
@@ -187,6 +249,10 @@ export default function App() {
 
   const handleOpenBanquetMatch = useCallback(
     (categoryId: BanquetCategoryId, query: string) => {
+      // In VK Online Menu Mini App keep user in Online Menu; elsewhere open Banquet Menu match
+      if (vk.vkModule === 'vk-menu') {
+        return;
+      }
       setActiveMode('banquet');
       setBanquetTab('menu');
       setBanquetCategory(categoryId);
@@ -194,7 +260,7 @@ export default function App() {
       closeAllOverlays();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [closeAllOverlays],
+    [closeAllOverlays, vk.vkModule],
   );
 
   const handleGoToBanquet = useCallback(() => {
@@ -242,13 +308,16 @@ export default function App() {
     }
   }, []);
 
-  const activeOrderBadgeCount =
-    activeMode === 'banquet'
-      ? banquet.totals.customItemsCount
-      : cart.totalCount;
+  const isBanquetContext =
+    activeMode === 'banquet' || vk.vkModule === 'vk-banquet';
 
-  const isOrderActive =
-    activeMode === 'banquet' ? banquetLeadOpen : activeSheet === 'order';
+  const activeOrderBadgeCount = isBanquetContext
+    ? banquet.totals.customItemsCount
+    : cart.totalCount;
+
+  const isOrderActive = isBanquetContext
+    ? banquetLeadOpen
+    : activeSheet === 'order';
 
   const hasAnyOpenOverlay =
     activeSheet !== null ||
@@ -256,20 +325,68 @@ export default function App() {
     activeLegalModal !== null ||
     banquetLeadOpen;
 
+  const isVkBanquetViewingHall =
+    vk.vkModule === 'vk-banquet' && activeMode === 'hall';
+
   return (
     <div className="dock-clearance flex min-h-dvh flex-col">
       <Header
         schedule={schedule}
         pwa={pwa}
         daylightTheme={daylightTheme}
+        vkModule={vk.vkModule}
+        shareCopied={shareCopied}
         onInstallClick={handleInstallPwaClick}
+        onShareClick={() => void handleShareApp()}
       />
 
       <ModeControls
         activeMode={activeMode}
+        vkModule={vk.vkModule}
         onModeChange={handleSelectMode}
         onOpenSheet={handleOpenSheet}
       />
+
+      {/* Contextual bar inside VK Banquet Mini App: subtle link to Hall Menu or sticky return to Banquet */}
+      {vk.vkModule === 'vk-banquet' ? (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6">
+          {isVkBanquetViewingHall ? (
+            <button
+              type="button"
+              onClick={() => handleSelectMode('banquet')}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#c5a059]/45 bg-[#1c212b] px-4 text-xs font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] sm:text-sm"
+            >
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                <ArrowLeft
+                  className="h-4 w-4 shrink-0 text-[#c5a059]"
+                  aria-hidden="true"
+                />
+                <span>Вернуться к банкетной смете</span>
+              </span>
+              <span className="text-[11px] font-medium text-white/60 tabular-nums">
+                {banquet.totals.totalCost.toLocaleString('ru-RU')} ₽
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-center justify-between gap-3 text-xs text-white/60">
+              <span className="truncate">
+                Калькулятор закрытия площадки и банкетного меню
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectMode('hall')}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 font-medium whitespace-nowrap text-[#f3e1b9]/90 transition-colors hover:text-[#f3e1b9]"
+              >
+                <span>Меню зала</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 text-[#c5a059]"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       <main className="flex-1">
         {activeMode === 'hall' ? (
@@ -281,7 +398,9 @@ export default function App() {
             onActiveSectionChange={setActiveSectionId}
             scrollTargetSection={scrollTargetSection}
             onScrollTargetHandled={handleScrollTargetHandled}
-            onOpenBanquetMatch={handleOpenBanquetMatch}
+            onOpenBanquetMatch={
+              vk.vkModule === 'vk-menu' ? undefined : handleOpenBanquetMatch
+            }
             onKitchenLockedAttempt={handleKitchenLockedAttempt}
           />
         ) : (
@@ -305,6 +424,10 @@ export default function App() {
                 setActiveServiceModal(null);
                 setBanquetLeadOpen(true);
               }}
+              isVkBanquet={vk.vkModule === 'vk-banquet'}
+              shareCopied={shareCopied}
+              onShareClick={() => void handleShareApp()}
+              onOpenHallMenu={() => handleSelectMode('hall')}
             />
           </Suspense>
         )}
@@ -313,7 +436,7 @@ export default function App() {
       <Footer onOpenLegalModal={handleOpenLegalModal} />
 
       <CookieBanner
-        visible={cookieChoice === null}
+        visible={!vk.isVkApp && cookieChoice === null}
         onSelectChoice={handleSaveCookieChoice}
         onOpenLegalModal={handleOpenLegalModal}
       />
@@ -322,21 +445,28 @@ export default function App() {
 
       <BottomDock
         activeMode={activeMode}
+        vkModule={vk.vkModule}
+        banquetTab={banquetTab}
         activeSheet={banquetLeadOpen ? 'order' : activeSheet}
         orderCount={activeOrderBadgeCount}
+        shareCopied={shareCopied}
         onSelectMode={handleSelectMode}
+        onSelectBanquetTab={handleSelectBanquetTab}
         onOpenSheet={handleOpenSheet}
+        onShareClick={() => void handleShareApp()}
       />
 
       <DesktopOrderFab
         orderCount={activeOrderBadgeCount}
         isActive={isOrderActive}
+        label={isBanquetContext ? 'Моя смета' : 'Мой выбор'}
         onClick={() => handleOpenSheet('order')}
       />
 
       <ActionSheets
         activeSheet={activeSheet}
         activeMode={activeMode}
+        vkModule={vk.vkModule}
         activeSectionId={activeSectionId}
         schedule={schedule}
         cart={cart}
@@ -356,6 +486,10 @@ export default function App() {
           <BanquetLeadModal
             isOpen={true}
             banquet={banquet}
+            defaultGuestName={vk.user?.fullName || vk.user?.firstName || ''}
+            isVkApp={vk.isVkApp}
+            shareCopied={shareCopied}
+            onShareClick={() => void handleShareApp()}
             onClose={() => setBanquetLeadOpen(false)}
           />
         </Suspense>

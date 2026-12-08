@@ -83,13 +83,25 @@ export interface DaylightThemeApi {
   toggleTheme: () => void;
 }
 
-export function useDaylightTheme(): DaylightThemeApi {
+export interface UseDaylightThemeOptions {
+  externalTheme?: AppTheme | null;
+}
+
+export function useDaylightTheme(
+  options?: UseDaylightThemeOptions,
+): DaylightThemeApi {
+  const externalTheme = options?.externalTheme ?? null;
+
   const [daylight, setDaylight] = useState<DaylightInfo>(() =>
     getCherepovetsDaylightInfo(),
   );
   const [override, setOverride] = useState<StoredThemeOverride | null>(() =>
     readStoredOverride(),
   );
+  const [externalOverride, setExternalOverride] = useState<{
+    base: AppTheme;
+    theme: AppTheme;
+  } | null>(null);
   const [transitionPhase, setTransitionPhase] =
     useState<ThemeTransitionPhase>('idle');
   const [transitionTargetTheme, setTransitionTargetTheme] =
@@ -112,11 +124,24 @@ export function useDaylightTheme(): DaylightThemeApi {
 
   useEffect(() => clearScheduled, [clearScheduled]);
 
-  const theme = resolveTheme(daylight, override);
+  const hasExternalOverride =
+    externalTheme !== null &&
+    externalOverride !== null &&
+    externalOverride.base === externalTheme;
+
+  const theme: AppTheme =
+    externalTheme !== null
+      ? hasExternalOverride
+        ? externalOverride.theme
+        : externalTheme
+      : resolveTheme(daylight, override);
+
   const isManualOverride =
-    override !== null &&
-    override.phase === daylight.phase &&
-    override.dateKey === daylight.dateKey;
+    externalTheme !== null
+      ? hasExternalOverride
+      : override !== null &&
+        override.phase === daylight.phase &&
+        override.dateKey === daylight.dateKey;
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -148,6 +173,12 @@ export function useDaylightTheme(): DaylightThemeApi {
 
   const commitThemeOverride = useCallback(
     (currentDaylight: DaylightInfo, nextTheme: AppTheme) => {
+      if (externalTheme !== null) {
+        applyThemeToDocument(nextTheme);
+        setExternalOverride({ base: externalTheme, theme: nextTheme });
+        return;
+      }
+
       const nextOverride: StoredThemeOverride = {
         theme: nextTheme,
         phase: currentDaylight.phase,
@@ -165,7 +196,7 @@ export function useDaylightTheme(): DaylightThemeApi {
       setDaylight(currentDaylight);
       setOverride(nextOverride);
     },
-    [],
+    [externalTheme],
   );
 
   const toggleTheme = useCallback(() => {
@@ -174,7 +205,12 @@ export function useDaylightTheme(): DaylightThemeApi {
     }
 
     const currentDaylight = getCherepovetsDaylightInfo();
-    const currentTheme = resolveTheme(currentDaylight, override);
+    const currentTheme: AppTheme =
+      externalTheme !== null
+        ? hasExternalOverride
+          ? externalOverride.theme
+          : externalTheme
+        : resolveTheme(currentDaylight, override);
     const nextTheme: AppTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
     const prefersReducedMotion =
@@ -220,7 +256,14 @@ export function useDaylightTheme(): DaylightThemeApi {
     }, 175);
 
     timersRef.current.push(swapTimer);
-  }, [clearScheduled, commitThemeOverride, override]);
+  }, [
+    clearScheduled,
+    commitThemeOverride,
+    externalOverride,
+    externalTheme,
+    hasExternalOverride,
+    override,
+  ]);
 
   return useMemo(
     () => ({

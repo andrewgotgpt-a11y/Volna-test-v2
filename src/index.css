@@ -72,15 +72,17 @@
 }
 
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--vk-safe-bottom, 0px));
 }
 
 .pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: max(env(safe-area-inset-top, 0px), var(--vk-safe-top, 0px));
 }
 
 .dock-clearance {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(
+    5.5rem + max(env(safe-area-inset-bottom, 0px), var(--vk-safe-bottom, 0px))
+  );
 }
 
 .no-scrollbar {
@@ -157,10 +159,9 @@ html.theme-switching *::after {
   transition: none !important;
 }
 
-/* Defer layout/paint for off-screen menu sections for faster initial load & scrolling */
+/* Keep native layout geometry for exact anchor scrolling and ScrollSpy sync */
 .menu-section-opt {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
+  contain: layout style;
 }
 
 @media (min-width: 768px) {
