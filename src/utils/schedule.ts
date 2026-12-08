@@ -2,6 +2,7 @@ import type { VenueScheduleStatus } from '../types/app';
 
 const MOSCOW_TIMEZONE = 'Europe/Moscow';
 const OPEN_HOUR = 13;
+const KITCHEN_OPEN_HOUR = 18;
 const NIGHT_CUTOFF_HOUR = 5;
 
 const WEEKDAY_MAP: Record<string, number> = {
@@ -76,12 +77,14 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
   const { dayOfWeek, hour, minute } = getMoscowTimeParts(date);
   const currentMinutes = hour * 60 + minute;
   const moscowTime = `${formatTwoDigits(hour)}:${formatTwoDigits(minute)}`;
+  const kitchenOpensAtLabel = `${formatTwoDigits(KITCHEN_OPEN_HOUR)}:00`;
 
   const todayIsWeekend = isWeekendScheduleDay(dayOfWeek);
   const todayCloseLabel = todayIsWeekend ? '02:00' : '01:00';
   const todayHoursLabel = `${formatTwoDigits(OPEN_HOUR)}:00–${todayCloseLabel}`;
 
-  // Overnight hours (00:00–04:59) belong to the previous calendar day's shift
+  // Overnight hours (00:00–04:59) belong to the previous calendar day's shift:
+  // both lounge and main kitchen stay open until 01:00 (Sun–Thu) / 02:00 (Fri–Sat).
   if (hour < NIGHT_CUTOFF_HOUR) {
     const previousDay = (dayOfWeek + 6) % 7;
     const prevWasWeekend = isWeekendScheduleDay(previousDay);
@@ -91,6 +94,8 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
 
     return {
       isOpen,
+      isKitchenOpen: isOpen,
+      kitchenOpensAtLabel,
       statusLabel: isOpen ? `Открыто до ${closeLabel}` : `Откроемся в ${formatTwoDigits(OPEN_HOUR)}:00`,
       todayHoursLabel,
       moscowTime,
@@ -98,10 +103,13 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
     };
   }
 
-  // Active daytime & evening shift (13:00–23:59)
+  // Active daytime & evening shift (13:00–23:59):
+  // Lounge is open from 13:00; main kitchen accepts orders from 18:00 MSK.
   if (hour >= OPEN_HOUR) {
     return {
       isOpen: true,
+      isKitchenOpen: hour >= KITCHEN_OPEN_HOUR,
+      kitchenOpensAtLabel,
       statusLabel: `Открыто до ${todayCloseLabel}`,
       todayHoursLabel,
       moscowTime,
@@ -112,6 +120,8 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
   // Morning closed window (05:00–12:59)
   return {
     isOpen: false,
+    isKitchenOpen: false,
+    kitchenOpensAtLabel,
     statusLabel: `Откроемся в ${formatTwoDigits(OPEN_HOUR)}:00`,
     todayHoursLabel,
     moscowTime,

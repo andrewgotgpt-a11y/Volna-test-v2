@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ArrowRight, Gift, SearchX, Wifi } from 'lucide-react';
 import { BANQUET_ITEMS } from '../../data/banquetMenu';
 import { BAR_ITEMS } from '../../data/bar';
@@ -33,11 +40,14 @@ import { VariantPickerModal } from './VariantPickerModal';
 
 interface HallMenuViewProps {
   cart: HallCartApi;
+  isKitchenOpen: boolean;
+  kitchenOpensAtLabel: string;
   activeSectionId: MenuSectionId;
   onActiveSectionChange: (sectionId: MenuSectionId) => void;
   scrollTargetSection: MenuSectionId | null;
   onScrollTargetHandled: () => void;
   onOpenBanquetMatch: (categoryId: BanquetCategoryId, query: string) => void;
+  onKitchenLockedAttempt: () => void;
 }
 
 function matchesFilterAndSearch(
@@ -98,11 +108,14 @@ function scrollElementIntoView(elementId: string) {
 
 export function HallMenuView({
   cart,
+  isKitchenOpen,
+  kitchenOpensAtLabel,
   activeSectionId,
   onActiveSectionChange,
   scrollTargetSection,
   onScrollTargetHandled,
   onOpenBanquetMatch,
+  onKitchenLockedAttempt,
 }: HallMenuViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<MenuFilterId>('all');
@@ -110,7 +123,8 @@ export function HallMenuView({
   const [variantItem, setVariantItem] = useState<MenuItem | null>(null);
   const programmaticScrollUntilRef = useRef<number>(0);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
   const isFiltering = normalizedQuery.length > 0 || activeFilter !== 'all';
 
   const filteredData = useMemo(() => {
@@ -203,11 +217,13 @@ export function HallMenuView({
     [isFiltering, onActiveSectionChange],
   );
 
-  // Handle external navigation requests from BottomDock -> Sections sheet
+  // Handle external navigation requests from BottomDock -> Sections sheet or Toast
   useEffect(() => {
     if (!scrollTargetSection) {
       return;
     }
+    setDetailItem(null);
+    setVariantItem(null);
     handleSelectSection(scrollTargetSection);
     onScrollTargetHandled();
   }, [scrollTargetSection, handleSelectSection, onScrollTargetHandled]);
@@ -309,11 +325,13 @@ export function HallMenuView({
       }))
       .filter((group) => group.items.length > 0);
 
+    const isSectionLocked = meta.id === 'kitchen' && !isKitchenOpen;
+
     return (
       <section
         id={`section-${meta.id}`}
         data-section-id={meta.id}
-        className="scroll-mt-[126px] pt-6 first:pt-4"
+        className={`scroll-mt-[126px] pt-6 first:pt-4 ${meta.id !== 'kitchen' ? 'menu-section-opt' : ''}`}
       >
         {renderSectionHeader(meta)}
 
@@ -352,7 +370,11 @@ export function HallMenuView({
                   <MenuCard
                     key={item.id}
                     item={item}
-                    cart={cart}
+                    qty={cart.getItemQuantity(item.id)}
+                    isOrderLocked={isSectionLocked}
+                    onLockedOrderAttempt={onKitchenLockedAttempt}
+                    onAddMenuItem={cart.addMenuItem}
+                    onDecrementKey={cart.decrementKey}
                     onOpenDetail={setDetailItem}
                     onOpenVariants={handleOpenVariants}
                   />
@@ -417,7 +439,7 @@ export function HallMenuView({
               <section
                 id="section-fryer"
                 data-section-id="fryer"
-                className="scroll-mt-[126px] pt-7 pb-6"
+                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
               >
                 {renderSectionHeader(sectionMetaById.fryer)}
 
@@ -427,7 +449,9 @@ export function HallMenuView({
                       <MenuCard
                         key={item.id}
                         item={item}
-                        cart={cart}
+                        qty={cart.getItemQuantity(item.id)}
+                        onAddMenuItem={cart.addMenuItem}
+                        onDecrementKey={cart.decrementKey}
                         onOpenDetail={setDetailItem}
                         onOpenVariants={handleOpenVariants}
                       />
@@ -444,7 +468,7 @@ export function HallMenuView({
               <section
                 id="section-desserts"
                 data-section-id="desserts"
-                className="scroll-mt-[126px] pt-7 pb-6"
+                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
               >
                 {renderSectionHeader(sectionMetaById.desserts)}
 
@@ -453,7 +477,9 @@ export function HallMenuView({
                     <MenuCard
                       key={item.id}
                       item={item}
-                      cart={cart}
+                      qty={cart.getItemQuantity(item.id)}
+                      onAddMenuItem={cart.addMenuItem}
+                      onDecrementKey={cart.decrementKey}
                       onOpenDetail={setDetailItem}
                       onOpenVariants={handleOpenVariants}
                     />
@@ -467,7 +493,7 @@ export function HallMenuView({
               <section
                 id="section-hookah"
                 data-section-id="hookah"
-                className="scroll-mt-[126px] pt-7 pb-6"
+                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
               >
                 {renderSectionHeader(sectionMetaById.hookah)}
 
@@ -479,7 +505,9 @@ export function HallMenuView({
                       <MenuCard
                         key={item.id}
                         item={item}
-                        cart={cart}
+                        qty={cart.getItemQuantity(item.id)}
+                        onAddMenuItem={cart.addMenuItem}
+                        onDecrementKey={cart.decrementKey}
                         onOpenDetail={setDetailItem}
                         onOpenVariants={handleOpenVariants}
                       />
@@ -516,7 +544,7 @@ export function HallMenuView({
               <section
                 id="section-snacks"
                 data-section-id="snacks"
-                className="scroll-mt-[126px] pt-7 pb-6"
+                className="menu-section-opt scroll-mt-[126px] pt-7 pb-6"
               >
                 {renderSectionHeader(sectionMetaById.snacks)}
 
@@ -536,7 +564,9 @@ export function HallMenuView({
                         <MenuCard
                           key={item.id}
                           item={item}
-                          cart={cart}
+                          qty={cart.getItemQuantity(item.id)}
+                          onAddMenuItem={cart.addMenuItem}
+                          onDecrementKey={cart.decrementKey}
                           onOpenDetail={setDetailItem}
                           onOpenVariants={handleOpenVariants}
                         />
@@ -561,7 +591,9 @@ export function HallMenuView({
                         <MenuCard
                           key={item.id}
                           item={item}
-                          cart={cart}
+                          qty={cart.getItemQuantity(item.id)}
+                          onAddMenuItem={cart.addMenuItem}
+                          onDecrementKey={cart.decrementKey}
                           onOpenDetail={setDetailItem}
                           onOpenVariants={handleOpenVariants}
                         />
@@ -577,7 +609,7 @@ export function HallMenuView({
               <section
                 id="section-promos"
                 data-section-id="promos"
-                className="scroll-mt-[126px] pt-7 pb-4"
+                className="menu-section-opt scroll-mt-[126px] pt-7 pb-4"
               >
                 {renderSectionHeader(sectionMetaById.promos)}
 
@@ -675,6 +707,9 @@ export function HallMenuView({
       <DishDetailModal
         item={detailItem}
         cart={cart}
+        isOrderLocked={detailItem?.sectionId === 'kitchen' && !isKitchenOpen}
+        kitchenOpensAtLabel={kitchenOpensAtLabel}
+        onLockedOrderAttempt={onKitchenLockedAttempt}
         onClose={() => setDetailItem(null)}
         onOpenVariants={handleOpenVariants}
       />

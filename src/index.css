@@ -38,7 +38,6 @@
     background-repeat: no-repeat;
     color: #f3f4f6;
     overflow-x: clip;
-    transition: background-color 200ms ease, color 200ms ease;
   }
 
   /* Prevent iOS Safari auto-zoom on form controls */
@@ -91,6 +90,77 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Smooth GPU-composited sheet entrance */
+@keyframes sheet-panel-in {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheet-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet-panel-enter {
+  animation: sheet-panel-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sheet-backdrop-enter {
+  animation: sheet-backdrop-in 180ms ease-out both;
+}
+
+/* Smooth GPU-composited frosted matte veil for dark/light theme transition
+   (fixed blur radius + opacity-only animation = silky 60fps on mobile with minimal GPU load) */
+@keyframes theme-veil-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes theme-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.theme-veil-entering {
+  animation: theme-veil-in 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-veil-exiting {
+  animation: theme-veil-out 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Temporarily freeze all child CSS transitions during the 1-frame theme swap behind the veil
+   so every surface and text color changes strictly simultaneously */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Defer layout/paint for off-screen menu sections for faster initial load & scrolling */
+.menu-section-opt {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 
 @media (min-width: 768px) {

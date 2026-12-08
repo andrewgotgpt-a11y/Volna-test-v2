@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react';
+import { Lock, Minus, Plus } from 'lucide-react';
 import { SheetModal } from '../../components/SheetModal';
 import type { MenuItem } from '../../types/menu';
 import { buildCartKey, type HallCartApi } from '../cart/useHallCart';
@@ -7,6 +7,9 @@ import { MenuImage } from './MenuImage';
 interface DishDetailModalProps {
   item: MenuItem | null;
   cart: HallCartApi;
+  isOrderLocked?: boolean;
+  kitchenOpensAtLabel?: string;
+  onLockedOrderAttempt?: () => void;
   onClose: () => void;
   onOpenVariants: (item: MenuItem) => void;
 }
@@ -14,6 +17,9 @@ interface DishDetailModalProps {
 export function DishDetailModal({
   item,
   cart,
+  isOrderLocked = false,
+  kitchenOpensAtLabel = '18:00',
+  onLockedOrderAttempt,
   onClose,
   onOpenVariants,
 }: DishDetailModalProps) {
@@ -24,6 +30,116 @@ export function DishDetailModal({
   const hasVariants = Boolean(item.variants && item.variants.length > 0);
   const qty = cart.getItemQuantity(item.id);
   const singleKey = buildCartKey(item.id);
+  const lineTotal = item.price * Math.max(1, qty);
+
+  const footerContent = hasVariants ? (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-xs text-white/50">
+          {qty > 0 ? 'В вашем выборе' : 'Выберите вариант выше'}
+        </p>
+        <p className="text-sm font-semibold text-[#f3e1b9] tabular-nums">
+          {qty > 0
+            ? `${qty} порц.`
+            : `от ${Math.min(...(item.variants?.map((v) => v.price) ?? [item.price])).toLocaleString('ru-RU')} ₽`}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-[#c5a059]/45 bg-[#171b22] px-5 text-sm font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#232936] active:scale-[0.99]"
+      >
+        Готово
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-between gap-3">
+      <div className="shrink-0">
+        <p className="text-xs text-white/50">
+          {qty > 1 ? `Итого (${qty} шт.)` : 'Цена'}
+        </p>
+        <p className="font-display text-3xl font-bold leading-none text-[#f3e1b9] tabular-nums">
+          {lineTotal.toLocaleString('ru-RU')} ₽
+        </p>
+      </div>
+
+      {isOrderLocked ? (
+        qty > 0 ? (
+          <div className="flex items-center rounded-xl border border-white/[0.12] bg-[#171b22]">
+            <button
+              type="button"
+              onClick={() => cart.decrementKey(singleKey)}
+              aria-label={`Убрать одну порцию: ${item.name}`}
+              className="flex h-12 w-12 items-center justify-center text-white/85 hover:text-[#f3e1b9]"
+            >
+              <Minus className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="min-w-[28px] text-center text-base font-semibold text-white tabular-nums">
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => onLockedOrderAttempt?.()}
+              aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
+              className="flex h-12 w-12 items-center justify-center text-white/45 transition-colors hover:text-[#c5a059]"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onLockedOrderAttempt?.()}
+            aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel} по МСК`}
+            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#171b22] px-4 text-sm font-semibold text-white/65 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] active:scale-[0.99]"
+          >
+            <Lock className="h-4 w-4 shrink-0 text-[#c5a059]" aria-hidden="true" />
+            <span className="whitespace-nowrap">
+              Кухня с {kitchenOpensAtLabel}
+            </span>
+          </button>
+        )
+      ) : qty > 0 ? (
+        <div className="flex items-center rounded-xl border border-[#c5a059]/45 bg-[#171b22]">
+          <button
+            type="button"
+            onClick={() => cart.decrementKey(singleKey)}
+            aria-label={`Убрать одну порцию: ${item.name}`}
+            className="flex h-12 w-12 items-center justify-center text-white/85 transition-colors hover:text-[#f3e1b9] active:scale-95"
+          >
+            <Minus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <span className="min-w-[28px] text-center text-base font-semibold text-white tabular-nums">
+            {qty}
+          </span>
+          <button
+            type="button"
+            onClick={() => cart.addMenuItem(item)}
+            aria-label={`Добавить ещё: ${item.name}`}
+            className="flex h-12 w-12 items-center justify-center text-[#f3e1b9] transition-colors hover:text-white active:scale-95"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            if (hasVariants) {
+              onOpenVariants(item);
+            } else {
+              cart.addMenuItem(item);
+            }
+          }}
+          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-5 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99]"
+        >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="whitespace-nowrap">Добавить в выбор</span>
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <SheetModal
@@ -32,16 +148,22 @@ export function DishDetailModal({
       subtitle={
         [item.weight, item.tag].filter(Boolean).join(' · ') || undefined
       }
+      footer={footerContent}
       onClose={onClose}
     >
       <div className="space-y-4">
         {item.image ? (
-          <MenuImage
-            src={item.image}
-            alt={item.name}
-            compact={false}
-            className="aspect-[16/10] w-full rounded-xl border border-white/[0.08]"
-          />
+          <div
+            className="pointer-events-none select-none overflow-hidden rounded-xl border border-white/[0.08]"
+            aria-hidden="false"
+          >
+            <MenuImage
+              src={item.image}
+              alt={item.name}
+              compact={false}
+              className="aspect-[5/4] w-full"
+            />
+          </div>
         ) : null}
 
         {item.description ? (
@@ -112,7 +234,16 @@ export function DishDetailModal({
                     </p>
                   </div>
 
-                  {vQty > 0 ? (
+                  {isOrderLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => onLockedOrderAttempt?.()}
+                      aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b] text-white/50 transition-colors hover:border-[#c5a059]/45 hover:text-[#c5a059]"
+                    >
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : vQty > 0 ? (
                     <div className="flex items-center rounded-xl border border-[#c5a059]/35 bg-[#1c212b]">
                       <button
                         type="button"
@@ -148,55 +279,7 @@ export function DishDetailModal({
               );
             })}
           </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3.5">
-            <div>
-              <p className="text-xs text-white/50">Цена</p>
-              <p className="font-display text-3xl font-bold text-[#f3e1b9] tabular-nums">
-                {item.price.toLocaleString('ru-RU')} ₽
-              </p>
-            </div>
-
-            {qty > 0 ? (
-              <div className="flex items-center rounded-xl border border-[#c5a059]/40 bg-[#171b22]">
-                <button
-                  type="button"
-                  onClick={() => cart.decrementKey(singleKey)}
-                  aria-label={`Убрать одну порцию: ${item.name}`}
-                  className="flex h-12 w-12 items-center justify-center text-white/85 hover:text-[#f3e1b9]"
-                >
-                  <Minus className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="min-w-[28px] text-center text-base font-semibold text-white tabular-nums">
-                  {qty}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => cart.addMenuItem(item)}
-                  aria-label={`Добавить ещё: ${item.name}`}
-                  className="flex h-12 w-12 items-center justify-center text-[#f3e1b9] hover:text-white"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (hasVariants) {
-                    onOpenVariants(item);
-                  } else {
-                    cart.addMenuItem(item);
-                  }
-                }}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-5 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Добавить в выбор</span>
-              </button>
-            )}
-          </div>
-        )}
+        ) : null}
       </div>
     </SheetModal>
   );

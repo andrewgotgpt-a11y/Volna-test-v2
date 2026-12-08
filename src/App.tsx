@@ -1,19 +1,17 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ActionSheets } from './components/ActionSheets';
+import { BackToTopButton } from './components/BackToTopButton';
 import { BottomDock } from './components/BottomDock';
 import { CookieBanner } from './components/CookieBanner';
 import { DesktopOrderFab } from './components/DesktopOrderFab';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { KitchenClosedToast } from './components/KitchenClosedToast';
 import { ModeControls } from './components/ModeControls';
-import { BanquetLeadModal } from './features/banquet/BanquetLeadModal';
-import { BanquetView } from './features/banquet/BanquetView';
+import { ThemeTransitionOverlay } from './components/ThemeTransitionOverlay';
 import { useBanquetState } from './features/banquet/useBanquetState';
 import { useHallCart } from './features/cart/useHallCart';
 import { HallMenuView } from './features/menu/HallMenuView';
-import { LegalModals } from './features/modals/LegalModals';
-import { NutritionTableModal } from './features/modals/NutritionTableModal';
-import { PwaInstallModal } from './features/modals/PwaInstallModal';
 import { useDaylightTheme } from './hooks/useDaylightTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
@@ -27,6 +25,31 @@ import type {
 import type { BanquetCategoryId, BanquetTab } from './types/banquet';
 import type { MenuSectionId } from './types/menu';
 
+const BanquetView = lazy(() =>
+  import('./features/banquet/BanquetView').then((m) => ({
+    default: m.BanquetView,
+  })),
+);
+const BanquetLeadModal = lazy(() =>
+  import('./features/banquet/BanquetLeadModal').then((m) => ({
+    default: m.BanquetLeadModal,
+  })),
+);
+const NutritionTableModal = lazy(() =>
+  import('./features/modals/NutritionTableModal').then((m) => ({
+    default: m.NutritionTableModal,
+  })),
+);
+const PwaInstallModal = lazy(() =>
+  import('./features/modals/PwaInstallModal').then((m) => ({
+    default: m.PwaInstallModal,
+  })),
+);
+const LegalModals = lazy(() =>
+  import('./features/modals/LegalModals').then((m) => ({
+    default: m.LegalModals,
+  })),
+);
 const WaveGameModal = lazy(() => import('./features/game/WaveGameModal'));
 
 const COOKIE_CONSENT_STORAGE_KEY = 'volna_lounge_cookie_consent_v1';
@@ -75,12 +98,41 @@ export default function App() {
   const [banquetCategory, setBanquetCategory] =
     useState<BanquetCategoryId>('salads');
   const [banquetLeadOpen, setBanquetLeadOpen] = useState(false);
+  const [kitchenToastVisible, setKitchenToastVisible] = useState(false);
+  const kitchenToastTimerRef = useRef<number | null>(null);
 
   const schedule = useVenueSchedule();
   const cart = useHallCart();
   const banquet = useBanquetState();
   const pwa = usePWAInstall();
   const daylightTheme = useDaylightTheme();
+
+  const dismissKitchenToast = useCallback(() => {
+    if (kitchenToastTimerRef.current !== null) {
+      window.clearTimeout(kitchenToastTimerRef.current);
+      kitchenToastTimerRef.current = null;
+    }
+    setKitchenToastVisible(false);
+  }, []);
+
+  const handleKitchenLockedAttempt = useCallback(() => {
+    if (kitchenToastTimerRef.current !== null) {
+      window.clearTimeout(kitchenToastTimerRef.current);
+    }
+    setKitchenToastVisible(true);
+    kitchenToastTimerRef.current = window.setTimeout(() => {
+      kitchenToastTimerRef.current = null;
+      setKitchenToastVisible(false);
+    }, 3600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (kitchenToastTimerRef.current !== null) {
+        window.clearTimeout(kitchenToastTimerRef.current);
+      }
+    };
+  }, []);
 
   const closeAllOverlays = useCallback(() => {
     setActiveSheet(null);
@@ -198,6 +250,12 @@ export default function App() {
   const isOrderActive =
     activeMode === 'banquet' ? banquetLeadOpen : activeSheet === 'order';
 
+  const hasAnyOpenOverlay =
+    activeSheet !== null ||
+    activeServiceModal !== null ||
+    activeLegalModal !== null ||
+    banquetLeadOpen;
+
   return (
     <div className="dock-clearance flex min-h-dvh flex-col">
       <Header
@@ -217,27 +275,38 @@ export default function App() {
         {activeMode === 'hall' ? (
           <HallMenuView
             cart={cart}
+            isKitchenOpen={schedule.isKitchenOpen}
+            kitchenOpensAtLabel={schedule.kitchenOpensAtLabel}
             activeSectionId={activeSectionId}
             onActiveSectionChange={setActiveSectionId}
             scrollTargetSection={scrollTargetSection}
             onScrollTargetHandled={handleScrollTargetHandled}
             onOpenBanquetMatch={handleOpenBanquetMatch}
+            onKitchenLockedAttempt={handleKitchenLockedAttempt}
           />
         ) : (
-          <BanquetView
-            banquet={banquet}
-            activeTab={banquetTab}
-            onTabChange={setBanquetTab}
-            menuSearchQuery={banquetMenuSearch}
-            onMenuSearchChange={setBanquetMenuSearch}
-            activeMenuCategory={banquetCategory}
-            onMenuCategoryChange={setBanquetCategory}
-            onOpenLeadModal={() => {
-              setActiveSheet(null);
-              setActiveServiceModal(null);
-              setBanquetLeadOpen(true);
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-5xl px-4 py-10 text-center text-sm text-white/55 sm:px-6">
+                Загружаем банкетный калькулятор…
+              </div>
+            }
+          >
+            <BanquetView
+              banquet={banquet}
+              activeTab={banquetTab}
+              onTabChange={setBanquetTab}
+              menuSearchQuery={banquetMenuSearch}
+              onMenuSearchChange={setBanquetMenuSearch}
+              activeMenuCategory={banquetCategory}
+              onMenuCategoryChange={setBanquetCategory}
+              onOpenLeadModal={() => {
+                setActiveSheet(null);
+                setActiveServiceModal(null);
+                setBanquetLeadOpen(true);
+              }}
+            />
+          </Suspense>
         )}
       </main>
 
@@ -248,6 +317,8 @@ export default function App() {
         onSelectChoice={handleSaveCookieChoice}
         onOpenLegalModal={handleOpenLegalModal}
       />
+
+      <BackToTopButton hidden={hasAnyOpenOverlay} />
 
       <BottomDock
         activeMode={activeMode}
@@ -277,24 +348,37 @@ export default function App() {
         onOpenServiceModal={handleOpenServiceModal}
         onOpenLegalModal={handleOpenLegalModal}
         onInstallPwaClick={handleInstallPwaClick}
+        onKitchenLockedAttempt={handleKitchenLockedAttempt}
       />
 
-      <BanquetLeadModal
-        isOpen={banquetLeadOpen}
-        banquet={banquet}
-        onClose={() => setBanquetLeadOpen(false)}
-      />
+      {banquetLeadOpen ? (
+        <Suspense fallback={null}>
+          <BanquetLeadModal
+            isOpen={true}
+            banquet={banquet}
+            onClose={() => setBanquetLeadOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <NutritionTableModal
-        isOpen={activeServiceModal === 'nutrition'}
-        onClose={() => setActiveServiceModal(null)}
-      />
+      {activeServiceModal === 'nutrition' ? (
+        <Suspense fallback={null}>
+          <NutritionTableModal
+            isOpen={true}
+            onClose={() => setActiveServiceModal(null)}
+          />
+        </Suspense>
+      ) : null}
 
-      <PwaInstallModal
-        isOpen={activeServiceModal === 'pwa'}
-        pwa={pwa}
-        onClose={() => setActiveServiceModal(null)}
-      />
+      {activeServiceModal === 'pwa' ? (
+        <Suspense fallback={null}>
+          <PwaInstallModal
+            isOpen={true}
+            pwa={pwa}
+            onClose={() => setActiveServiceModal(null)}
+          />
+        </Suspense>
+      ) : null}
 
       {activeServiceModal === 'game' ? (
         <Suspense fallback={null}>
@@ -305,11 +389,30 @@ export default function App() {
         </Suspense>
       ) : null}
 
-      <LegalModals
-        activeModal={activeLegalModal}
-        cookieChoice={cookieChoice}
-        onSaveCookieChoice={handleSaveCookieChoice}
-        onClose={() => setActiveLegalModal(null)}
+      {activeLegalModal !== null ? (
+        <Suspense fallback={null}>
+          <LegalModals
+            activeModal={activeLegalModal}
+            cookieChoice={cookieChoice}
+            onSaveCookieChoice={handleSaveCookieChoice}
+            onClose={() => setActiveLegalModal(null)}
+          />
+        </Suspense>
+      ) : null}
+
+      <KitchenClosedToast
+        visible={kitchenToastVisible}
+        kitchenOpensAtLabel={schedule.kitchenOpensAtLabel}
+        onJumpToFryer={() => {
+          dismissKitchenToast();
+          handleJumpToSection('fryer');
+        }}
+        onDismiss={dismissKitchenToast}
+      />
+
+      <ThemeTransitionOverlay
+        phase={daylightTheme.transitionPhase}
+        targetTheme={daylightTheme.transitionTargetTheme}
       />
     </div>
   );

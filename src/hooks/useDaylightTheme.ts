@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getCherepovetsDaylightInfo,
   type AppTheme,
@@ -6,6 +6,8 @@ import {
 } from '../utils/sunlight';
 
 const THEME_OVERRIDE_STORAGE_KEY = 'volna_lounge_theme_override_v1';
+
+export type ThemeTransitionPhase = 'idle' | 'entering' | 'exiting';
 
 interface StoredThemeOverride {
   theme: AppTheme;
@@ -76,6 +78,8 @@ export interface DaylightThemeApi {
   theme: AppTheme;
   daylight: DaylightInfo;
   isManualOverride: boolean;
+  transitionPhase: ThemeTransitionPhase;
+  transitionTargetTheme: AppTheme | null;
   toggleTheme: () => void;
 }
 
@@ -86,6 +90,27 @@ export function useDaylightTheme(): DaylightThemeApi {
   const [override, setOverride] = useState<StoredThemeOverride | null>(() =>
     readStoredOverride(),
   );
+  const [transitionPhase, setTransitionPhase] =
+    useState<ThemeTransitionPhase>('idle');
+  const [transitionTargetTheme, setTransitionTargetTheme] =
+    useState<AppTheme | null>(null);
+
+  const isTransitioningRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+  const rafsRef = useRef<number[]>([]);
+
+  const clearScheduled = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+    for (const id of rafsRef.current) {
+      window.cancelAnimationFrame(id);
+    }
+    rafsRef.current = [];
+  }, []);
+
+  useEffect(() => clearScheduled, [clearScheduled]);
 
   const theme = resolveTheme(daylight, override);
   const isManualOverride =
@@ -97,21 +122,32 @@ export function useDaylightTheme(): DaylightThemeApi {
     applyThemeToDocument(theme);
   }, [theme]);
 
-  // Re-evaluate sunrise/sunset once per minute for automatic day/night switch
+  // Re-evaluate sunrise/sunset once per minute and immediately when returning to the tab
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const syncDaylight = () => {
       setDaylight(getCherepovetsDaylightInfo());
-    }, 60_000);
-    return () => window.clearInterval(timer);
+    };
+
+    const timer = window.setInterval(syncDaylight, 60_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncDaylight();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncDaylight);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncDaylight);
+      document.documentElement.classList.remove('theme-switching');
+    };
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const currentDaylight = getCherepovetsDaylightInfo();
-    setDaylight(currentDaylight);
-
-    setOverride((prev) => {
-      const currentTheme = resolveTheme(currentDaylight, prev);
-      const nextTheme: AppTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  const commitThemeOverride = useCallback(
+    (currentDaylight: DaylightInfo, nextTheme: AppTheme) => {
       const nextOverride: StoredThemeOverride = {
         theme: nextTheme,
         phase: currentDaylight.phase,
@@ -125,14 +161,83 @@ export function useDaylightTheme(): DaylightThemeApi {
       } catch {
         // Ignore storage errors in private browsing
       }
-      return nextOverride;
-    });
-  }, []);
+      applyThemeToDocument(nextTheme);
+      setDaylight(currentDaylight);
+      setOverride(nextOverride);
+    },
+    [],
+  );
 
-  return {
-    theme,
-    daylight,
-    isManualOverride,
-    toggleTheme,
-  };
+  const toggleTheme = useCallback(() => {
+    if (isTransitioningRef.current) {
+      return;
+    }
+
+    const currentDaylight = getCherepovetsDaylightInfo();
+    const currentTheme = resolveTheme(currentDaylight, override);
+    const nextTheme: AppTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      commitThemeOverride(currentDaylight, nextTheme);
+      return;
+    }
+
+    clearScheduled();
+    isTransitioningRef.current = true;
+    setTransitionTargetTheme(nextTheme);
+    setTransitionPhase('entering');
+
+    // Phase 1: Let dense frosted veil fade smoothly to full coverage (~175ms)
+    const swapTimer = window.setTimeout(() => {
+      // Freeze all child CSS transitions so the entire UI flips atomically in 1 frame
+      document.documentElement.classList.add('theme-switching');
+      commitThemeOverride(currentDaylight, nextTheme);
+
+      // Phase 2: Wait two animation frames so style recalculation & paint complete behind the veil
+      const raf1 = window.requestAnimationFrame(() => {
+        const raf2 = window.requestAnimationFrame(() => {
+          document.documentElement.classList.remove('theme-switching');
+
+          const revealTimer = window.setTimeout(() => {
+            setTransitionPhase('exiting');
+
+            const finishTimer = window.setTimeout(() => {
+              isTransitioningRef.current = false;
+              setTransitionPhase('idle');
+              setTransitionTargetTheme(null);
+            }, 270);
+            timersRef.current.push(finishTimer);
+          }, 25);
+          timersRef.current.push(revealTimer);
+        });
+        rafsRef.current.push(raf2);
+      });
+      rafsRef.current.push(raf1);
+    }, 175);
+
+    timersRef.current.push(swapTimer);
+  }, [clearScheduled, commitThemeOverride, override]);
+
+  return useMemo(
+    () => ({
+      theme,
+      daylight,
+      isManualOverride,
+      transitionPhase,
+      transitionTargetTheme,
+      toggleTheme,
+    }),
+    [
+      theme,
+      daylight,
+      isManualOverride,
+      transitionPhase,
+      transitionTargetTheme,
+      toggleTheme,
+    ],
+  );
 }

@@ -418,40 +418,89 @@ function renderWorld(ctx: CanvasRenderingContext2D, world: GameWorld): void {
     ctx.restore();
   }
 
-  // 5. Glowing abstract wave head
+  // 5. Sculpted breaking ocean wave crest sprite
   ctx.save();
-  const tilt = Math.max(-0.55, Math.min(0.65, world.playerVy / 480));
+  const tilt = Math.max(-0.42, Math.min(0.48, world.playerVy / 540));
   ctx.translate(world.playerX, world.playerY);
   ctx.rotate(tilt);
 
-  const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
-  halo.addColorStop(0, 'rgba(255, 246, 223, 0.95)');
-  halo.addColorStop(0.35, 'rgba(197, 160, 89, 0.52)');
-  halo.addColorStop(0.7, 'rgba(45, 212, 191, 0.22)');
-  halo.addColorStop(1, 'rgba(45, 212, 191, 0)');
+  // Soft aquatic-champagne glow behind the wave
+  const halo = ctx.createRadialGradient(-2, 0, 3, -2, 0, 28);
+  halo.addColorStop(0, 'rgba(243, 225, 185, 0.55)');
+  halo.addColorStop(0.42, 'rgba(45, 212, 191, 0.34)');
+  halo.addColorStop(0.75, 'rgba(14, 165, 233, 0.14)');
+  halo.addColorStop(1, 'rgba(14, 165, 233, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.arc(-2, 0, 28, 0, Math.PI * 2);
   ctx.fill();
 
-  // Stylized curled wave crest
+  // Main curling wave silhouette (rising from left trough -> tall arching crest -> curling spiral lip -> concave barrel)
   ctx.beginPath();
-  ctx.moveTo(-13, 3);
-  ctx.quadraticCurveTo(-2, -10, 12, -2);
-  ctx.quadraticCurveTo(3, 1, 7, 6);
-  ctx.quadraticCurveTo(-3, 9, -13, 3);
+  ctx.moveTo(-21, 9.5);
+  ctx.bezierCurveTo(-12, 8.5, -5.5, -13.5, 8.5, -12.5);
+  ctx.bezierCurveTo(17.5, -11.8, 21.5, -3, 14.2, 1.4);
+  ctx.bezierCurveTo(10.2, 3.6, 6.2, 0.6, 8.8, -2.8);
+  ctx.bezierCurveTo(10.6, -5.1, 8.2, -7.2, 5.2, -6.2);
+  ctx.bezierCurveTo(-1.2, -4, -3.2, 5.8, 7.6, 9.2);
+  ctx.bezierCurveTo(0.2, 11.8, -11.5, 11.8, -21, 9.5);
   ctx.closePath();
-  const headGrad = ctx.createLinearGradient(-12, -8, 12, 8);
-  headGrad.addColorStop(0, '#34d399');
-  headGrad.addColorStop(0.5, '#f3e1b9');
-  headGrad.addColorStop(1, '#c5a059');
-  ctx.fillStyle = headGrad;
+
+  const waveBodyGrad = ctx.createLinearGradient(-18, 10, 16, -12);
+  waveBodyGrad.addColorStop(0, '#0f766e');
+  waveBodyGrad.addColorStop(0.35, '#14b8a6');
+  waveBodyGrad.addColorStop(0.7, '#5eead4');
+  waveBodyGrad.addColorStop(1, '#f3e1b9');
+  ctx.fillStyle = waveBodyGrad;
   ctx.fill();
 
+  // Crisp subtle golden-aqua outline for unmistakable wave contour
+  ctx.strokeStyle = 'rgba(255, 248, 231, 0.72)';
+  ctx.lineWidth = 1.15;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Inner water flow ribs following the sweeping wave curvature
   ctx.beginPath();
-  ctx.arc(4, -2, 3.2, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
+  ctx.moveTo(-14.5, 8.2);
+  ctx.bezierCurveTo(-7.5, 5.8, -2.2, -8.5, 8.2, -9.2);
+  ctx.bezierCurveTo(12.8, -9.5, 15.2, -5.8, 13.4, -2.5);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-9.5, 8.6);
+  ctx.bezierCurveTo(-5, 6.2, -2.5, -1.5, 3.8, -4.4);
+  ctx.strokeStyle = 'rgba(15, 118, 110, 0.5)';
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+
+  // Bright frothy foam crest highlight along the upper lip & curl
+  ctx.beginPath();
+  ctx.moveTo(-6.5, -2.5);
+  ctx.bezierCurveTo(-1.5, -10.2, 5.5, -12.6, 11.5, -11.6);
+  ctx.bezierCurveTo(16.8, -10.6, 18.8, -4.6, 15.2, -0.5);
+  ctx.strokeStyle = '#fff8e7';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Animated sea-spray foam droplets breaking off the curling crest
+  const bob = Math.sin(world.elapsed * 11) * 1.4;
+  const sprayDots = [
+    { x: 18.5, y: -9.5 + bob * 0.7, r: 2.1, alpha: 0.92 },
+    { x: 22.2, y: -4.8 - bob * 0.6, r: 1.5, alpha: 0.8 },
+    { x: 13.5, y: -14.8 - bob * 0.5, r: 1.35, alpha: 0.75 },
+  ];
+  for (const dot of sprayDots) {
+    ctx.beginPath();
+    ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 248, 231, ${dot.alpha})`;
+    ctx.fill();
+  }
+
   ctx.restore();
 
   // 6. Floating "+1" popups
@@ -514,8 +563,8 @@ export function WaveGameModal({ isOpen, onClose }: WaveGameModalProps) {
 
     for (let i = 0; i < 16; i += 1) {
       world.trail.push({
-        x: world.playerX - (15 - i) * 7,
-        y: world.playerY,
+        x: world.playerX - 10 - (15 - i) * 7,
+        y: world.playerY + 7,
       });
     }
 
@@ -666,7 +715,7 @@ export function WaveGameModal({ isOpen, onClose }: WaveGameModalProps) {
           for (const pt of world.trail) {
             pt.x -= 115 * dt;
           }
-          world.trail.push({ x: world.playerX, y: world.playerY });
+          world.trail.push({ x: world.playerX - 10, y: world.playerY + 7 });
           while (world.trail.length > 34) {
             world.trail.shift();
           }
@@ -679,7 +728,7 @@ export function WaveGameModal({ isOpen, onClose }: WaveGameModalProps) {
           for (const pt of world.trail) {
             pt.x -= world.speed * dt;
           }
-          world.trail.push({ x: world.playerX, y: world.playerY });
+          world.trail.push({ x: world.playerX - 10, y: world.playerY + 7 });
           while (world.trail.length > 32) {
             world.trail.shift();
           }

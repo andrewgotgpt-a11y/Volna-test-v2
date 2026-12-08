@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Check, Copy, Minus, NotebookPen, Plus, Trash2 } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Lock,
+  Minus,
+  NotebookPen,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import type { AppMode } from '../../types/app';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import type { HallCartApi } from './useHallCart';
@@ -7,12 +15,16 @@ import type { HallCartApi } from './useHallCart';
 interface OrderNotepadContentProps {
   activeMode: AppMode;
   cart: HallCartApi;
+  isKitchenOpen: boolean;
+  onLockedOrderAttempt: () => void;
   onClose: () => void;
 }
 
 export function OrderNotepadContent({
   activeMode,
   cart,
+  isKitchenOpen,
+  onLockedOrderAttempt,
   onClose,
 }: OrderNotepadContentProps) {
   const [copied, setCopied] = useState(false);
@@ -108,14 +120,25 @@ export function OrderNotepadContent({
                 <span className="min-w-[24px] text-center text-sm font-semibold text-white tabular-nums">
                   {item.quantity}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => cart.incrementKey(item.key)}
-                  aria-label={`Увеличить количество: ${item.name}`}
-                  className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] transition-colors hover:text-white active:scale-95"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </button>
+                {item.sectionId === 'kitchen' && !isKitchenOpen ? (
+                  <button
+                    type="button"
+                    onClick={onLockedOrderAttempt}
+                    aria-label={`Кухня принимает заказы с 18:00: ${item.name}`}
+                    className="flex h-10 w-10 items-center justify-center text-white/45 transition-colors hover:text-[#c5a059] active:scale-95"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => cart.incrementKey(item.key)}
+                    aria-label={`Увеличить количество: ${item.name}`}
+                    className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] transition-colors hover:text-white active:scale-95"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

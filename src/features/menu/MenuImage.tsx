@@ -74,9 +74,10 @@ export function MenuImage({
         alt={alt}
         loading="lazy"
         decoding="async"
+        draggable={false}
         referrerPolicy="no-referrer"
         onError={() => setHasError(true)}
-        className="h-full w-full object-cover"
+        className="h-full w-full select-none object-cover object-center"
       />
     </div>
   );

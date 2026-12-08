@@ -184,17 +184,32 @@ export function useHallCart(): HallCartApi {
     return `Мой выбор — Волна Лаундж:\n${lines.join('\n')}`;
   }, [items, totalPrice]);
 
-  return {
-    items,
-    totalCount,
-    totalPrice,
-    addMenuItem,
-    addCustomItem,
-    incrementKey,
-    decrementKey,
-    clearCart,
-    getItemQuantity,
-    getVariantQuantity,
-    formatOrderText,
-  };
+  return useMemo(
+    () => ({
+      items,
+      totalCount,
+      totalPrice,
+      addMenuItem,
+      addCustomItem,
+      incrementKey,
+      decrementKey,
+      clearCart,
+      getItemQuantity,
+      getVariantQuantity,
+      formatOrderText,
+    }),
+    [
+      items,
+      totalCount,
+      totalPrice,
+      addMenuItem,
+      addCustomItem,
+      incrementKey,
+      decrementKey,
+      clearCart,
+      getItemQuantity,
+      getVariantQuantity,
+      formatOrderText,
+    ],
+  );
 }

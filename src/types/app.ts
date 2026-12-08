@@ -19,6 +19,8 @@ export interface OrderItem {
 
 export interface VenueScheduleStatus {
   isOpen: boolean;
+  isKitchenOpen: boolean;
+  kitchenOpensAtLabel: string;
   statusLabel: string;
   todayHoursLabel: string;
   moscowTime: string;

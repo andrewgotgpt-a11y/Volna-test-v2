@@ -7,7 +7,6 @@ import {
   Clock,
   Copy,
   Gamepad2,
-  HeartHandshake,
   MapPin,
   MessageCircle,
   Phone,
@@ -19,7 +18,6 @@ import {
   BOOKING_PHONE_DISPLAY,
   BOOKING_PHONE_TEL,
   CITY_NAME,
-  CLOUDTIPS_URL,
   LEGAL_INFO,
   VK_HANDLE,
   VK_URL,
@@ -57,6 +55,7 @@ interface ActionSheetsProps {
   onOpenServiceModal: (modal: Exclude<ServiceModalType, null>) => void;
   onOpenLegalModal: (modal: Exclude<LegalModalType, null>) => void;
   onInstallPwaClick: () => void;
+  onKitchenLockedAttempt: () => void;
 }
 
 const SHEET_META: Record<
@@ -73,7 +72,7 @@ const SHEET_META: Record<
   },
   services: {
     title: 'Сервисы',
-    subtitle: 'Wi-Fi, мини-игра, КБЖУ, чаевые и установка меню',
+    subtitle: 'Wi-Fi, мини-игра, КБЖУ и установка меню',
   },
   sections: {
     title: 'Разделы меню',
@@ -99,6 +98,7 @@ export function ActionSheets({
   onOpenServiceModal,
   onOpenLegalModal,
   onInstallPwaClick,
+  onKitchenLockedAttempt,
 }: ActionSheetsProps) {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedWifi, setCopiedWifi] = useState(false);
@@ -334,32 +334,6 @@ export function ActionSheets({
               />
             </button>
 
-            <a
-              href={CLOUDTIPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-[54px] items-center justify-between px-4 py-3 transition-colors hover:bg-white/[0.03]"
-            >
-              <span className="flex items-center gap-3">
-                <HeartHandshake
-                  className="h-5 w-5 shrink-0 text-[#c5a059]"
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-[#f3e1b9]">
-                    💛 Чаевые команде
-                  </span>
-                  <span className="block text-xs text-white/50">
-                    Безналичный перевод через CloudTips
-                  </span>
-                </span>
-              </span>
-              <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-[#c5a059]"
-                aria-hidden="true"
-              />
-            </a>
-
             <button
               type="button"
               onClick={() => onOpenServiceModal('nutrition')}
@@ -489,6 +463,8 @@ export function ActionSheets({
         <OrderNotepadContent
           activeMode={activeMode}
           cart={cart}
+          isKitchenOpen={schedule.isKitchenOpen}
+          onLockedOrderAttempt={onKitchenLockedAttempt}
           onClose={onClose}
         />
       ) : null}

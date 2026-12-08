@@ -1,11 +1,16 @@
-import { Minus, Plus } from 'lucide-react';
+import { memo } from 'react';
+import { Lock, Minus, Plus } from 'lucide-react';
 import type { MenuItem } from '../../types/menu';
-import { buildCartKey, type HallCartApi } from '../cart/useHallCart';
+import { buildCartKey } from '../cart/useHallCart';
 import { MenuImage } from './MenuImage';
 
 interface MenuCardProps {
   item: MenuItem;
-  cart: HallCartApi;
+  qty: number;
+  isOrderLocked?: boolean;
+  onLockedOrderAttempt?: () => void;
+  onAddMenuItem: (item: MenuItem) => void;
+  onDecrementKey: (key: string) => void;
   onOpenDetail: (item: MenuItem) => void;
   onOpenVariants: (item: MenuItem) => void;
 }
@@ -17,14 +22,17 @@ function formatPriceDisplay(item: MenuItem): string {
   return `${item.price.toLocaleString('ru-RU')} ₽`;
 }
 
-export function MenuCard({
+export const MenuCard = memo(function MenuCard({
   item,
-  cart,
+  qty,
+  isOrderLocked = false,
+  onLockedOrderAttempt,
+  onAddMenuItem,
+  onDecrementKey,
   onOpenDetail,
   onOpenVariants,
 }: MenuCardProps) {
   const hasVariants = Boolean(item.variants && item.variants.length > 0);
-  const qty = cart.getItemQuantity(item.id);
   const singleKey = buildCartKey(item.id);
   const priceText = formatPriceDisplay(item);
 
@@ -36,7 +44,7 @@ export function MenuCard({
           : 'border-white/[0.08] hover:border-white/[0.15]'
       }`}
     >
-      {/* Dish photo (shown for items that have photo assets) */}
+      {/* Dish photo (always openable to view full details even when kitchen ordering is locked) */}
       {item.image ? (
         <button
           type="button"
@@ -93,7 +101,41 @@ export function MenuCard({
             {priceText}
           </span>
 
-          {hasVariants ? (
+          {isOrderLocked ? (
+            qty > 0 ? (
+              <div className="flex items-center rounded-xl border border-white/[0.12] bg-[#1c212b]">
+                <button
+                  type="button"
+                  onClick={() => onDecrementKey(singleKey)}
+                  aria-label={`Уменьшить: ${item.name}`}
+                  className="flex h-10 w-10 items-center justify-center text-white/80 transition-colors hover:text-[#f3e1b9] active:scale-95"
+                >
+                  <Minus className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="min-w-[22px] text-center text-sm font-semibold text-white tabular-nums">
+                  {qty}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onLockedOrderAttempt?.()}
+                  aria-label={`Кухня принимает заказы с 18:00: ${item.name}`}
+                  className="flex h-10 w-10 items-center justify-center text-white/45 transition-colors hover:text-[#c5a059] active:scale-95"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onLockedOrderAttempt?.()}
+                aria-label={`Кухня принимает заказы с 18:00: ${item.name}`}
+                title="Кухня принимает заказы с 18:00 по МСК"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b]/85 text-white/50 transition-colors duration-150 hover:border-[#c5a059]/45 hover:text-[#c5a059] active:scale-95"
+              >
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )
+          ) : hasVariants ? (
             <button
               type="button"
               onClick={() => onOpenVariants(item)}
@@ -113,7 +155,7 @@ export function MenuCard({
             <div className="flex items-center rounded-xl border border-[#c5a059]/40 bg-[#1c212b]">
               <button
                 type="button"
-                onClick={() => cart.decrementKey(singleKey)}
+                onClick={() => onDecrementKey(singleKey)}
                 aria-label={`Уменьшить: ${item.name}`}
                 className="flex h-10 w-10 items-center justify-center text-white/80 transition-colors hover:text-[#f3e1b9] active:scale-95"
               >
@@ -124,7 +166,7 @@ export function MenuCard({
               </span>
               <button
                 type="button"
-                onClick={() => cart.addMenuItem(item)}
+                onClick={() => onAddMenuItem(item)}
                 aria-label={`Добавить ещё: ${item.name}`}
                 className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] transition-colors hover:text-white active:scale-95"
               >
@@ -134,7 +176,7 @@ export function MenuCard({
           ) : (
             <button
               type="button"
-              onClick={() => cart.addMenuItem(item)}
+              onClick={() => onAddMenuItem(item)}
               aria-label={`Добавить в выбор: ${item.name}`}
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#c5a059]/35 bg-[#1c212b] text-[#f3e1b9] transition-colors duration-150 hover:border-[#c5a059]/70 hover:bg-gradient-to-b hover:from-[#c5a059] hover:to-[#9a7432] hover:text-[#111317] active:scale-95"
             >
@@ -145,4 +187,4 @@ export function MenuCard({
       </div>
     </article>
   );
-}
+});
