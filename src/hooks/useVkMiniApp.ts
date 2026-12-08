@@ -4,6 +4,11 @@ import { SITE_ORIGIN_DISPLAY, VENUE_NAME } from '../config/appConfig';
 import type { VkAppModule } from '../types/app';
 import { copyTextToClipboard } from '../utils/clipboard';
 import type { AppTheme } from '../utils/sunlight';
+import {
+  parseVkAppearanceValue,
+  parseVkLaunchContext,
+  type VkLaunchContext,
+} from '../utils/vkLaunchParams';
 
 export interface VkUserProfile {
   firstName: string;
@@ -16,9 +21,9 @@ export type VkShareOutcome = 'shared' | 'copied' | 'failed';
 export interface VkMiniAppApi {
   /** 'web' in standard browser, 'vk-menu' for App #1, 'vk-banquet' for App #2 */
   vkModule: VkAppModule;
-  /** True inside VK Mini App (real VK WebView or ?vk= preview flag) */
+  /** True inside VK Mini App (real VK WebView / VK desktop iframe or ?vk= preview flag) */
   isVkApp: boolean;
-  /** True only when actually running inside VK WebView / with VK launch params */
+  /** True only when actually running inside VK host / with VK launch params */
   isRealVkWebView: boolean;
   vkAppId: string | null;
   vkAppearance: AppTheme | null;
@@ -27,89 +32,7 @@ export interface VkMiniAppApi {
   syncStatusBar: (theme: AppTheme) => void;
 }
 
-interface DetectedVkContext {
-  vkModule: VkAppModule;
-  isRealVkWebView: boolean;
-  vkAppId: string | null;
-  initialAppearance: AppTheme | null;
-}
-
 let bridgeInitDispatched = false;
-
-function parseVkAppearanceValue(raw: unknown): AppTheme | null {
-  if (typeof raw !== 'string') {
-    return null;
-  }
-  const normalized = raw.toLowerCase();
-  if (
-    normalized === 'light' ||
-    normalized === 'bright_light' ||
-    normalized === 'vkcom_light' ||
-    normalized === 'client_light'
-  ) {
-    return 'light';
-  }
-  if (
-    normalized === 'dark' ||
-    normalized === 'space_gray' ||
-    normalized === 'vkcom_dark' ||
-    normalized === 'client_dark'
-  ) {
-    return 'dark';
-  }
-  return null;
-}
-
-function detectVkContext(): DetectedVkContext {
-  if (typeof window === 'undefined') {
-    return {
-      vkModule: 'web',
-      isRealVkWebView: false,
-      vkAppId: null,
-      initialAppearance: null,
-    };
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const hash = window.location.hash.toLowerCase();
-
-  const vkAppId = params.get('vk_app_id');
-  const vkPlatform = params.get('vk_platform');
-  const vkUserId = params.get('vk_user_id');
-  const isRealVkWebView = Boolean(
-    vkBridge.isWebView() || vkAppId || vkPlatform || vkUserId,
-  );
-
-  const previewParam = params.get('vk')?.toLowerCase();
-  const modeParam = params.get('mode')?.toLowerCase();
-  const vkViewParam = params.get('vk_view')?.toLowerCase();
-  const wantsBanquet =
-    hash.includes('banquet') ||
-    modeParam === 'banquet' ||
-    vkViewParam === 'banquet';
-
-  let vkModule: VkAppModule = 'web';
-  if (previewParam === 'banquet') {
-    vkModule = 'vk-banquet';
-  } else if (previewParam === 'menu' || previewParam === 'hall') {
-    vkModule = 'vk-menu';
-  } else if (previewParam === '1' || previewParam === 'true') {
-    vkModule = wantsBanquet ? 'vk-banquet' : 'vk-menu';
-  } else if (isRealVkWebView) {
-    vkModule = wantsBanquet ? 'vk-banquet' : 'vk-menu';
-  }
-
-  const initialAppearance =
-    parseVkAppearanceValue(params.get('vk_appearance')) ??
-    parseVkAppearanceValue(params.get('vk_scheme'));
-
-  return {
-    vkModule,
-    isRealVkWebView,
-    vkAppId,
-    initialAppearance,
-  };
-}
 
 function applyVkSafeInsets(insets: {
   top?: number;
@@ -142,15 +65,15 @@ function applyVkSafeInsets(insets: {
 }
 
 /**
- * Call as early as possible (before React renders) so VK mobile/web clients
- * immediately hide their loading splash screen instead of stalling on a blank view.
+ * Call as early as possible (before React renders) so VK mobile & desktop web
+ * clients immediately receive readiness signal instead of stalling or failing.
  */
 export function initVkBridgeEarly(): void {
   if (bridgeInitDispatched || typeof window === 'undefined') {
     return;
   }
-  const { isRealVkWebView } = detectVkContext();
-  if (!isRealVkWebView) {
+  const { shouldSendBridgeInit } = parseVkLaunchContext();
+  if (!shouldSendBridgeInit) {
     return;
   }
   bridgeInitDispatched = true;
@@ -160,8 +83,8 @@ export function initVkBridgeEarly(): void {
 }
 
 export function useVkMiniApp(): VkMiniAppApi {
-  const [context, setContext] = useState<DetectedVkContext>(() =>
-    detectVkContext(),
+  const [context, setContext] = useState<VkLaunchContext>(() =>
+    parseVkLaunchContext(),
   );
   const [vkAppearance, setVkAppearance] = useState<AppTheme | null>(
     () => context.initialAppearance,
@@ -173,12 +96,14 @@ export function useVkMiniApp(): VkMiniAppApi {
       return;
     }
 
-    const handleHashChange = () => {
-      setContext(detectVkContext());
+    const syncLaunchContext = () => {
+      setContext(parseVkLaunchContext());
     };
-    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', syncLaunchContext);
+    window.addEventListener('popstate', syncLaunchContext);
     return () => {
-      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('hashchange', syncLaunchContext);
+      window.removeEventListener('popstate', syncLaunchContext);
     };
   }, []);
 
@@ -283,7 +208,7 @@ export function useVkMiniApp(): VkMiniAppApi {
       const defaultLink = context.vkAppId
         ? `https://vk.com/app${context.vkAppId}`
         : context.vkModule === 'vk-banquet'
-          ? `${SITE_ORIGIN_DISPLAY}/#banquet`
+          ? `${SITE_ORIGIN_DISPLAY}/?mode=banquet`
           : `${SITE_ORIGIN_DISPLAY}/`;
       const link = customLink || defaultLink;
 

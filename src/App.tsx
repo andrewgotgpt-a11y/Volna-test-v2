@@ -17,6 +17,7 @@ import { useDaylightTheme } from './hooks/useDaylightTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
 import { useVkMiniApp } from './hooks/useVkMiniApp';
+import { parseVkLaunchContext } from './utils/vkLaunchParams';
 import type {
   ActiveSheet,
   AppMode,
@@ -57,17 +58,7 @@ const WaveGameModal = lazy(() => import('./features/game/WaveGameModal'));
 const COOKIE_CONSENT_STORAGE_KEY = 'volna_lounge_cookie_consent_v1';
 
 function getInitialMode(): AppMode {
-  if (typeof window === 'undefined') {
-    return 'hall';
-  }
-  const params = new URLSearchParams(window.location.search);
-  const hash = window.location.hash.toLowerCase();
-  const wantsBanquet =
-    params.get('mode')?.toLowerCase() === 'banquet' ||
-    params.get('vk')?.toLowerCase() === 'banquet' ||
-    params.get('vk_view')?.toLowerCase() === 'banquet' ||
-    hash.includes('banquet');
-  return wantsBanquet ? 'banquet' : 'hall';
+  return parseVkLaunchContext().initialAppMode;
 }
 
 function readCookieChoice(): CookieConsentChoice | null {
