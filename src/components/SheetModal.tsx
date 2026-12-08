@@ -91,13 +91,15 @@ export function SheetModal({
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
     if (sheet) {
+      sheet.style.animation = 'none';
       sheet.style.transition = 'none';
       sheet.style.transform = `translate3d(0, ${offsetY}px, 0)`;
     }
     if (backdrop) {
       const progress = Math.min(1, offsetY / 320);
+      backdrop.style.animation = 'none';
       backdrop.style.transition = 'none';
-      backdrop.style.opacity = String(Math.max(0.15, 1 - progress * 0.85));
+      backdrop.style.opacity = String(Math.max(0.12, 1 - progress * 0.88));
     }
   }, []);
 
@@ -105,11 +107,13 @@ export function SheetModal({
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
     if (sheet) {
+      sheet.style.animation = 'none';
       sheet.style.transition =
         'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)';
       sheet.style.transform = 'translate3d(0, 0, 0)';
     }
     if (backdrop) {
+      backdrop.style.animation = 'none';
       backdrop.style.transition = 'opacity 220ms ease';
       backdrop.style.opacity = '1';
     }
@@ -121,8 +125,6 @@ export function SheetModal({
         return;
       }
 
-      // Only allow swipe-down on desktop if explicitly dragging the header;
-      // on mobile allow both header and body-at-top.
       const bodyEl = bodyRef.current;
       if (!fromHeader && bodyEl && bodyEl.scrollTop > 1) {
         return;
@@ -136,7 +138,7 @@ export function SheetModal({
       const now = performance.now();
       dragStateRef.current = {
         active: true,
-        lockedToDrag: fromHeader,
+        lockedToDrag: false,
         startedInHeader: fromHeader,
         startY: touch.clientY,
         startX: touch.clientX,
@@ -150,8 +152,18 @@ export function SheetModal({
     [],
   );
 
-  const handleTouchMove = useCallback(
-    (event: ReactTouchEvent<HTMLDivElement>) => {
+  // Attach native non-passive touchmove so browser rubber-band scroll cannot hijack downward swipe
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) {
+      return;
+    }
+
+    const handleNativeTouchMove = (event: TouchEvent) => {
       const drag = dragStateRef.current;
       if (!drag.active || event.touches.length !== 1) {
         return;
@@ -166,13 +178,15 @@ export function SheetModal({
       const deltaX = touch.clientX - drag.startX;
 
       if (!drag.lockedToDrag) {
-        // If user is scrolling up inside body or swiping horizontally, cancel drag
+        // Cancel drag if user scrolls upward inside body or swipes horizontally
         if (deltaY <= 0 || Math.abs(deltaX) > Math.abs(deltaY) * 1.1) {
-          drag.active = false;
+          if (!drag.startedInHeader) {
+            drag.active = false;
+          }
           return;
         }
         const bodyEl = bodyRef.current;
-        if (bodyEl && bodyEl.scrollTop > 1) {
+        if (!drag.startedInHeader && bodyEl && bodyEl.scrollTop > 1) {
           drag.active = false;
           return;
         }
@@ -180,6 +194,11 @@ export function SheetModal({
           return;
         }
         drag.lockedToDrag = true;
+      }
+
+      // Prevent page/sheet native scroll bounce while actively dragging the sheet down
+      if (event.cancelable) {
+        event.preventDefault();
       }
 
       const clampedOffset = Math.max(0, deltaY);
@@ -190,12 +209,17 @@ export function SheetModal({
       drag.lastTime = now;
       drag.currentY = clampedOffset;
 
-      if (clampedOffset > 0) {
-        applyDragVisuals(clampedOffset);
-      }
-    },
-    [applyDragVisuals],
-  );
+      applyDragVisuals(clampedOffset);
+    };
+
+    sheetEl.addEventListener('touchmove', handleNativeTouchMove, {
+      passive: false,
+    });
+
+    return () => {
+      sheetEl.removeEventListener('touchmove', handleNativeTouchMove);
+    };
+  }, [isOpen, applyDragVisuals]);
 
   const handleTouchEnd = useCallback(() => {
     const drag = dragStateRef.current;
@@ -220,11 +244,13 @@ export function SheetModal({
       const backdrop = backdropRef.current;
       const sheetHeight = sheet ? sheet.getBoundingClientRect().height : 420;
       if (sheet) {
+        sheet.style.animation = 'none';
         sheet.style.transition =
           'transform 190ms cubic-bezier(0.32, 0.72, 0, 1)';
         sheet.style.transform = `translate3d(0, ${Math.ceil(sheetHeight + 24)}px, 0)`;
       }
       if (backdrop) {
+        backdrop.style.animation = 'none';
         backdrop.style.transition = 'opacity 190ms ease';
         backdrop.style.opacity = '0';
       }
@@ -260,7 +286,6 @@ export function SheetModal({
       {/* Sheet container */}
       <div
         ref={sheetRef}
-        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
         className={`sheet-panel-enter relative z-10 flex max-h-[88dvh] w-full flex-col rounded-t-3xl border-t border-white/[0.1] bg-[#1c212b] shadow-2xl shadow-black/60 will-change-transform ${
