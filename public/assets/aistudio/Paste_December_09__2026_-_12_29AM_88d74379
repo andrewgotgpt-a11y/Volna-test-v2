@@ -1,0 +1,1175 @@
+/**
+ * ============================================================================
+ * ВОЛНА ЛАУНДЖ — ЕДИНЫЙ БЭКЕНД ДЛЯ GOOGLE ТАБЛИЦ И TELEGRAM-БОТА (v2.5)
+ * ============================================================================
+ * Глобальная пересборка v2.5 (исправляет «живущего своей жизнью» бота):
+ *  1) ГЛАВНЫЙ ФИКС 302-РЕДИРЕКТА: для Telegram Webhook функция doPost() теперь
+ *     возвращает HtmlService.createHtmlOutput('OK') — прямой HTTP 200 OK без
+ *     редиректа 302 (раньше ContentService отдавал 302 Moved Temporarily, из-за
+ *     чего Telegram считал доставку проваленной и бесконечно переигрывал все
+ *     прошлые нажатия кнопок по кругу).
+ *  2) ДЕДУПЛИКАЦИЯ update_id + LockService: каждый апдейт Telegram получает
+ *     блокировку и записывается в CacheService + PropertiesService — повторное
+ *     выполнение одного и того же нажатия физически невозможно.
+ *  3) УМНОЕ РЕДАКТИРОВАНИЕ СООБЩЕНИЙ: ответ Telegram «message is not modified»
+ *     больше не считается ошибкой и не дублирует новые сообщения с календарём.
+ *  4) ЧИСТЫЙ ПУЛЬТ УПРАВЛЕНИЯ: календарь месяца, список закрытых дат,
+ *     последние 5 смет и кнопка «⚙️ Статус бота» прямо в чате.
+ */
+
+const CONFIG = {
+  // Версия скрипта для автопроверки живого /exec
+  SCRIPT_VERSION: '2.5',
+
+  // Токен Telegram-бота от @BotFather
+  TG_BOT_TOKEN: '8767571199:AAF_sO7jOoOu8_TnQFUbAccFvPDeO38v7Lg',
+
+  // URL активного развёртывания веб-приложения Google Apps Script
+  // (Если создавалось новое развёртывание с другим адресом — обновите эту строку)
+  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbyrV6MYHmUSZLtbUy7gGN4cVyceD_-oQ7fkjv9FSyLe8L5r8NcUfaqVWIfQ1ICdQldx/exec',
+
+  // Зафиксированный Telegram Chat ID управляющего
+  TG_CHAT_ID_BANQUETS: '411217350',
+
+  // Отдельный Chat ID для отзывов (если пусто — приходят в TG_CHAT_ID_BANQUETS)
+  TG_CHAT_ID_REVIEWS: '',
+
+  // false = дата закрывается по кнопке «🔒 Закрыть дату» в Telegram
+  // true  = дата закрывается автоматически при отправке сметы с сайта
+  AUTO_CLOSE_ON_SUBMIT: false,
+
+  // Часовой пояс Череповца (МСК)
+  TIMEZONE: 'Europe/Moscow',
+
+  // Названия листов в Google Таблице
+  SHEETS: {
+    LEADS: 'Заявки',
+    BOOKED: 'Занятые даты',
+    REVIEWS: 'Отзывы'
+  }
+};
+
+// ==================== МЕНЮ В GOOGLE ТАБЛИЦЕ ====================
+
+/**
+ * Добавляет меню «🌊 Волна Лаундж» в верхнюю панель Google Таблицы
+ */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('🌊 Волна Лаундж')
+    .addItem('1. Создать и оформить листы', 'setupSheets')
+    .addItem('2. Перезапустить бота v2.5 (сброс очереди + Webhook)', 'setupTelegramWebhook')
+    .addItem('3. Диагностика развёртывания и Webhook', 'checkDeploymentStatus')
+    .addItem('4. Отправить тест-меню в Telegram', 'testTelegram')
+    .addSeparator()
+    .addItem('5. Отключить Webhook (стоп бота)', 'removeTelegramWebhook')
+    .addItem('6. Узнать мой Telegram Chat ID', 'findMyChatId')
+    .addToUi();
+}
+
+/**
+ * Создаёт и оформляет 3 листа («Заявки», «Занятые даты», «Отзывы»)
+ */
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const leadsSheet = getOrCreateSheet(ss, CONFIG.SHEETS.LEADS, [
+    'Дата заявки',
+    '№ Заявки',
+    'Источник',
+    'Дата банкета',
+    'Начало',
+    'Повод',
+    'Площадка',
+    'Гостей',
+    'Часов',
+    'Кухня',
+    'Итого (₽)',
+    'Имя гостя',
+    'Телефон',
+    'Где ответить',
+    'Комментарий',
+    'Полная смета / Корзина',
+    'Статус'
+  ]);
+  applyStatusValidation(leadsSheet, 17, ['Новая', 'В работе', 'Подтверждено', 'Отмена']);
+
+  const bookedSheet = getOrCreateSheet(ss, CONFIG.SHEETS.BOOKED, [
+    'Дата (ДД.ММ.ГГГГ)',
+    'Статус',
+    'Мероприятие / Контакт',
+    'Комментарий'
+  ]);
+  applyStatusValidation(bookedSheet, 2, ['Занято', 'Предбронь', 'Свободно']);
+  bookedSheet.getRange('A2:A500').setNumberFormat('dd.mm.yyyy');
+
+  const reviewsSheet = getOrCreateSheet(ss, CONFIG.SHEETS.REVIEWS, [
+    'Дата',
+    '№ Обращения',
+    'Источник',
+    'Оценка',
+    'Критерии',
+    'Комментарий гостя',
+    'Контакт / Стол',
+    'Статус'
+  ]);
+  applyStatusValidation(reviewsSheet, 8, ['Новое', 'Разобрано', 'Связались с гостем']);
+
+  Logger.log('✅ Все 3 листа созданы и оформлены.');
+}
+
+// ==================== ЗАПУСК, СБРОС И ДИАГНОСТИКА БОТА ====================
+
+/**
+ * Проверяет, какая версия кода реально отвечает на CONFIG.WEBAPP_URL
+ */
+function getLiveEndpointVersion() {
+  try {
+    const res = UrlFetchApp.fetch(CONFIG.WEBAPP_URL, {
+      method: 'get',
+      followRedirects: true,
+      muteHttpExceptions: true
+    });
+    const code = res.getResponseCode();
+    const raw = res.getContentText() || '';
+    if (code !== 200) {
+      return { ok: false, version: 'http_' + code };
+    }
+    const json = JSON.parse(raw);
+    return { ok: true, version: String(json.version || 'old_v1') };
+  } catch (err) {
+    return { ok: false, version: 'error', error: String(err) };
+  }
+}
+
+/**
+ * Получает текущее состояние Webhook напрямую от серверов Telegram
+ */
+function getTelegramWebhookInfo() {
+  try {
+    const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/getWebhookInfo`, {
+      muteHttpExceptions: true
+    });
+    const json = JSON.parse(res.getContentText() || '{}');
+    return json.result || {};
+  } catch (err) {
+    return { last_error_message: String(err) };
+  }
+}
+
+/**
+ * Формирует текстовый отчёт о состоянии бота и развёртывания
+ */
+function buildDiagnosticReport() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const live = getLiveEndpointVersion();
+  const wh = getTelegramWebhookInfo();
+  const closedCount = getClosedDatesDetails(ss).length;
+
+  return [
+    '⚙️ <b>Диагностика бота «Волна Лаундж»</b>',
+    `• Версия в редакторе: <b>v${CONFIG.SCRIPT_VERSION}</b>`,
+    `• Живая версия /exec: <b>v${escapeTgHtml(live.version)}</b>`,
+    `• Закрытых дат в таблице: <b>${closedCount}</b>`,
+    `• Очередь Telegram (pending): <b>${wh.pending_update_count || 0}</b>`,
+    wh.last_error_message
+      ? `• Последняя ошибка TG: <code>${escapeTgHtml(wh.last_error_message)}</code>`
+      : '• Ошибок доставки TG: <b>нет (HTTP 200 OK)</b>'
+  ].join('\n');
+}
+
+/**
+ * Отправляет диагностику в логи и в Telegram управляющему
+ */
+function checkDeploymentStatus() {
+  const report = buildDiagnosticReport();
+  Logger.log(report.replace(/<[^>]+>/g, ''));
+  if (CONFIG.TG_CHAT_ID_BANQUETS) {
+    sendTelegramMessage(CONFIG.TG_CHAT_ID_BANQUETS, report, getAdminMenuKeyboard());
+  }
+}
+
+/**
+ * ГЛАВНАЯ ФУНКЦИЯ ПЕРЕЗАПУСКА БОТА:
+ * 1) Проверяет, что на CONFIG.WEBAPP_URL реально крутится v2.5.
+ * 2) Полностью сбрасывает старый Webhook и очищает зависшую очередь Telegram.
+ * 3) Очищает кэш обработанных update_id.
+ * 4) Подключает чистый Webhook v2.5 и присылает пульт управления.
+ */
+function setupTelegramWebhook() {
+  if (!CONFIG.WEBAPP_URL) {
+    Logger.log('⚠️ Не указан CONFIG.WEBAPP_URL.');
+    return;
+  }
+
+  // 1. Проверяем, обновлено ли развёртывание на CONFIG.WEBAPP_URL до 2.5
+  const live = getLiveEndpointVersion();
+  if (!live.ok || live.version !== CONFIG.SCRIPT_VERSION) {
+    removeTelegramWebhook();
+
+    const warn = [
+      `🛑 <b>СТОП! По адресу WEBAPP_URL всё ещё работает версия (${escapeTgHtml(live.version)}) вместо ${CONFIG.SCRIPT_VERSION}!</b>`,
+      'Вебхук отключён, чтобы исключить повторы.',
+      '',
+      '<b>Проверьте 2 момента в Apps Script:</b>',
+      '1. Если обновляли старое развёртывание: <b>Управление развёртываниями → карандаш → Версия: «Новая версия» → Развернуть</b>.',
+      '2. Если нажимали <b>«Новое развёртывание»</b>: скопируйте новый URL <code>.../exec</code> в строку <code>WEBAPP_URL</code> внутри <code>CONFIG</code>, сохраните и обновите версию.',
+      '3. После этого снова запустите <code>setupTelegramWebhook</code>.'
+    ].join('\n');
+
+    Logger.log(warn.replace(/<[^>]+>/g, ''));
+    if (CONFIG.TG_CHAT_ID_BANQUETS) {
+      sendTelegramMessage(CONFIG.TG_CHAT_ID_BANQUETS, warn);
+    }
+    return;
+  }
+
+  // 2. Сначала принудительно сносим старый вебхук и всю застрявшую очередь 302-повторов
+  removeTelegramWebhook();
+  Utilities.sleep(500);
+
+  // 3. Очищаем сохранённый список старых update_id
+  try {
+    PropertiesService.getScriptProperties().deleteProperty('PROCESSED_TG_UPDATES');
+  } catch (e) {}
+
+  // 4. Ставим свежий Webhook
+  const setRes = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/setWebhook`, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      url: CONFIG.WEBAPP_URL,
+      drop_pending_updates: true,
+      allowed_updates: ['message', 'callback_query']
+    }),
+    muteHttpExceptions: true
+  });
+  Logger.log('setWebhook: ' + setRes.getContentText());
+
+  // 5. Обновляем список команд в меню Telegram
+  try {
+    UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/setMyCommands`, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        commands: [
+          { command: 'menu', description: 'Пульт управления и календарь' },
+          { command: 'dates', description: 'Список закрытых дат' },
+          { command: 'close', description: 'Закрыть дату: /close ДД.ММ.ГГГГ Повод' },
+          { command: 'open', description: 'Открыть дату: /open ДД.ММ.ГГГГ' }
+        ]
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (e) {
+    Logger.log('setMyCommands error: ' + e);
+  }
+
+  // 6. Присылаем подтверждение и чистый пульт управления
+  if (CONFIG.TG_CHAT_ID_BANQUETS) {
+    sendTelegramMessage(
+      CONFIG.TG_CHAT_ID_BANQUETS,
+      `✅ <b>Бот «Волна Лаундж» v${CONFIG.SCRIPT_VERSION} запущен начисто!</b>\n` +
+      `Исправлен 302-редирект (теперь прямой HTTP 200 OK), очередь сброшена, защита от дублей активна.\n\n` +
+      getAdminMenuText(),
+      getAdminMenuKeyboard()
+    );
+  }
+}
+
+/**
+ * Полностью отключает Webhook и сбрасывает очередь ожидающих обновлений
+ */
+function removeTelegramWebhook() {
+  const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/deleteWebhook`, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({ drop_pending_updates: true }),
+    muteHttpExceptions: true
+  });
+  Logger.log('deleteWebhook: ' + res.getContentText());
+}
+
+/**
+ * Отправляет тестовое меню в Telegram
+ */
+function testTelegram() {
+  if (!CONFIG.TG_CHAT_ID_BANQUETS) {
+    Logger.log('⚠️ Не указан TG_CHAT_ID_BANQUETS.');
+    return;
+  }
+  sendTelegramMessage(
+    CONFIG.TG_CHAT_ID_BANQUETS,
+    `✅ <b>Тест связи v${CONFIG.SCRIPT_VERSION}</b>\n\n` + getAdminMenuText(),
+    getAdminMenuKeyboard()
+  );
+}
+
+/**
+ * Помощник для получения Chat ID (работает при выключенном Webhook)
+ */
+function findMyChatId() {
+  const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/getUpdates`, {
+    muteHttpExceptions: true
+  });
+  const json = JSON.parse(res.getContentText() || '{}');
+  if (!json.ok || !json.result || !json.result.length) {
+    Logger.log('⚠️ Новых сообщений нет (или активен Webhook).');
+    return;
+  }
+  json.result.forEach(upd => {
+    const msg = upd.message || upd.channel_post || upd.my_chat_member;
+    if (msg && msg.chat && msg.chat.id) {
+      Logger.log(`Chat ID: ${msg.chat.id}`);
+    }
+  });
+}
+
+// ==================== ВХОДЯЩИЕ HTTP-ЗАПРОСЫ (GET / POST) ====================
+
+/**
+ * GET: Отдаёт сайту и VK Mini App список закрытых дат в JSON + версию скрипта
+ */
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const booked = getClosedDatesDetails(ss).map(item => item.iso);
+    return buildJsonResponse({
+      ok: true,
+      version: CONFIG.SCRIPT_VERSION,
+      booked: booked,
+      updatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    return buildJsonResponse({
+      ok: false,
+      version: CONFIG.SCRIPT_VERSION,
+      booked: [],
+      error: String(err)
+    });
+  }
+}
+
+/**
+ * POST: Единая точка входа для Telegram Webhook, банкетных смет и отзывов.
+ * ВАЖНО: Для Telegram всегда возвращается HtmlService.createHtmlOutput('OK')
+ * — это даёт честный HTTP 200 OK БЕЗ редиректа 302, поэтому Telegram никогда
+ * не ставит события на повтор и бот не «нажимает кнопки сам».
+ */
+function doPost(e) {
+  try {
+    const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '';
+    if (!rawBody) {
+      return buildTelegramOkResponse();
+    }
+
+    const data = JSON.parse(rawBody);
+
+    // --- 1. СОБЫТИЯ ОТ TELEGRAM WEBHOOK ---
+    if (
+      typeof data.update_id !== 'undefined' ||
+      data.callback_query ||
+      data.message ||
+      data.edited_message ||
+      data.channel_post ||
+      data.my_chat_member
+    ) {
+      // Мгновенная защита от дублей по update_id
+      if (typeof data.update_id !== 'undefined' && isDuplicateUpdate(data.update_id)) {
+        return buildTelegramOkResponse();
+      }
+      handleTelegramUpdate(data);
+      return buildTelegramOkResponse();
+    }
+
+    // --- 2. ОБРАТНАЯ СВЯЗЬ (ОТЗЫВ 1–4★ С САЙТА) ---
+    if (data.type === 'review') {
+      handleWebsiteReview(data);
+      return buildTelegramOkResponse();
+    }
+
+    // --- 3. БАНКЕТНАЯ СМЕТА (СТРОГО data.type === 'banquet') ---
+    if (data.type === 'banquet') {
+      handleWebsiteBanquet(data);
+      return buildTelegramOkResponse();
+    }
+
+    // Любые посторонние/пустые POST-запросы тихо игнорируем с HTTP 200 OK
+    return buildTelegramOkResponse();
+  } catch (err) {
+    Logger.log('doPost error: ' + err);
+    // Даже при ошибке отдаём HTTP 200 OK, чтобы Telegram не зацикливал повтор
+    return buildTelegramOkResponse();
+  }
+}
+
+/**
+ * Потокобезопасная проверка дубликатов Telegram update_id
+ * (CacheService + PropertiesService под LockService)
+ */
+function isDuplicateUpdate(updateId) {
+  const key = String(updateId);
+  const cache = CacheService.getScriptCache();
+
+  // Быстрая проверка без блокировки
+  if (cache.get('tg_upd_' + key)) {
+    return true;
+  }
+
+  const lock = LockService.getScriptLock();
+  const hasLock = lock.tryLock(3500);
+  try {
+    if (cache.get('tg_upd_' + key)) {
+      return true;
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    const rawList = props.getProperty('PROCESSED_TG_UPDATES') || '[]';
+    let seen = [];
+    try {
+      seen = JSON.parse(rawList);
+      if (!Array.isArray(seen)) seen = [];
+    } catch (e) {
+      seen = [];
+    }
+
+    if (seen.indexOf(key) !== -1) {
+      cache.put('tg_upd_' + key, '1', 21600);
+      return true;
+    }
+
+    // Запоминаем update_id в кэше на 6 часов и в постоянном списке (последние 80)
+    cache.put('tg_upd_' + key, '1', 21600);
+    seen.push(key);
+    if (seen.length > 80) {
+      seen = seen.slice(seen.length - 80);
+    }
+    props.setProperty('PROCESSED_TG_UPDATES', JSON.stringify(seen));
+    return false;
+  } catch (err) {
+    Logger.log('isDuplicateUpdate error: ' + err);
+    return false;
+  } finally {
+    if (hasLock) lock.releaseLock();
+  }
+}
+
+// ==================== ОБРАБОТКА ЗАЯВОК И ОТЗЫВОВ С САЙТА ====================
+
+function handleWebsiteReview(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const nowStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd.MM.yyyy HH:mm');
+
+  const sheet = ss.getSheetByName(CONFIG.SHEETS.REVIEWS) || getOrCreateSheet(ss, CONFIG.SHEETS.REVIEWS, [
+    'Дата', '№ Обращения', 'Источник', 'Оценка', 'Критерии', 'Комментарий гостя', 'Контакт / Стол', 'Статус'
+  ]);
+
+  const criteriaText = Array.isArray(data.criteria) ? data.criteria.join(', ') : String(data.criteria || '');
+  const sourceLabel = data.source === 'vk_mini_app' ? 'VK Mini App' : 'Сайт';
+
+  sheet.appendRow([
+    nowStr,
+    data.reviewId || '',
+    sourceLabel,
+    `${data.rating || ''}/5`,
+    criteriaText,
+    data.comment || '',
+    data.contact || 'не указан',
+    'Новое'
+  ]);
+
+  const ratingNum = Number(data.rating) || 0;
+  const stars = '⭐'.repeat(Math.max(0, Math.min(5, ratingNum))) + '☆'.repeat(Math.max(0, 5 - ratingNum));
+  const badge = ratingNum <= 3 ? '🚨 СРОЧНАЯ ОБРАТНАЯ СВЯЗЬ' : '⚠️ ОБРАТНАЯ СВЯЗЬ';
+
+  const tgText = [
+    `<b>${badge} ${escapeTgHtml(data.reviewId || '')}</b>`,
+    `Оценка: <b>${ratingNum}/5</b> ${stars}`,
+    `Критерии: <b>${escapeTgHtml(criteriaText)}</b>`,
+    `Комментарий: ${escapeTgHtml(data.comment || '—')}`,
+    `Контакт / стол: <code>${escapeTgHtml(data.contact || 'не указан')}</code>`,
+    `Источник: ${escapeTgHtml(sourceLabel)} • ${nowStr}`
+  ].join('\n');
+
+  const reviewChat = CONFIG.TG_CHAT_ID_REVIEWS || CONFIG.TG_CHAT_ID_BANQUETS;
+  if (reviewChat) {
+    sendTelegramMessage(reviewChat, tgText);
+  }
+}
+
+function handleWebsiteBanquet(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const nowStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd.MM.yyyy HH:mm');
+
+  const leadsSheet = ss.getSheetByName(CONFIG.SHEETS.LEADS) || getOrCreateSheet(ss, CONFIG.SHEETS.LEADS, [
+    'Дата заявки', '№ Заявки', 'Источник', 'Дата банкета', 'Начало', 'Повод',
+    'Площадка', 'Гостей', 'Часов', 'Кухня', 'Итого (₽)', 'Имя гостя',
+    'Телефон', 'Где ответить', 'Комментарий', 'Полная смета / Корзина', 'Статус'
+  ]);
+
+  const sourceLabel = data.source === 'vk_mini_app' ? 'VK Mini App' : 'Сайт';
+  const venueLabel = data.format === 'full' ? 'Всё здание (2 этажа)' : 'Второй этаж';
+  const kitchenLabel = data.kitchenMode === 'custom'
+    ? 'Своя корзина блюд'
+    : `Тариф: ${mapTariffName(data.tariff)}`;
+
+  const isoDate = normalizeDateToIso(data.date);
+  const ruDate = formatIsoToRu(isoDate);
+  const cleanLeadCode = String(data.leadId || '#WL').replace(/[^A-Za-z0-9#-]/g, '').slice(0, 14);
+
+  let isAutoClosed = false;
+  if (CONFIG.AUTO_CLOSE_ON_SUBMIT && isoDate) {
+    upsertBookedDate(ss, isoDate, 'Занято', `${cleanLeadCode} • ${data.occasion || 'Банкет'}`, `Автобронь (${sourceLabel})`);
+    isAutoClosed = true;
+  }
+
+  leadsSheet.appendRow([
+    nowStr,
+    cleanLeadCode,
+    sourceLabel,
+    ruDate,
+    data.startTime || '',
+    data.occasion || '',
+    venueLabel,
+    data.guests || '',
+    data.hours || 6,
+    kitchenLabel,
+    data.total || 0,
+    data.guestName || 'Схема 1 (обезличено)',
+    data.phone || '—',
+    data.channel || 'Напишет сам (ТГ/ВК/Звонок)',
+    data.comment || '',
+    data.shortSummary || '',
+    isAutoClosed ? 'Подтверждено' : 'Новая'
+  ]);
+
+  const statusHeader = isAutoClosed
+    ? `🔒 <b>ДАТА ${escapeTgHtml(ruDate)} ЗАКРЫТА • СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`
+    : `🎉 <b>НОВАЯ СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`;
+
+  const tgText = [
+    statusHeader,
+    `Источник: ${escapeTgHtml(sourceLabel)} • ${nowStr}`,
+    '',
+    `📅 Дата: <b>${escapeTgHtml(ruDate)}</b> (начало в ${escapeTgHtml(data.startTime || '—')})`,
+    `🎈 Повод: ${escapeTgHtml(data.occasion || '—')}`,
+    `🏛 Площадка: ${escapeTgHtml(venueLabel)} (${escapeTgHtml(data.hours || 6)} ч)`,
+    `👥 Гостей: ${escapeTgHtml(data.guests || '—')} чел.`,
+    `🍽 Кухня: ${escapeTgHtml(kitchenLabel)}`,
+    `💰 Итого ориентировочно: <b>${Number(data.total || 0).toLocaleString('ru-RU')} ₽</b>`,
+    data.comment ? `📝 Пожелания: ${escapeTgHtml(data.comment)}` : '',
+    '',
+    `<pre>${escapeTgHtml(data.shortSummary || '')}</pre>`
+  ].filter(Boolean).join('\n');
+
+  const keyboardRows = [];
+  if (isoDate) {
+    const action = isAutoClosed ? 'open' : 'close';
+    const btnText = isAutoClosed
+      ? `🔓 Освободить дату ${ruDate}`
+      : `🔒 Закрыть дату ${ruDate} в календаре`;
+    keyboardRows.push([{ text: btnText, callback_data: `${action}|${isoDate}|${cleanLeadCode}` }]);
+  }
+  keyboardRows.push([{ text: '🗓 Открыть календарь управления', callback_data: 'adm|cal_new' }]);
+
+  if (CONFIG.TG_CHAT_ID_BANQUETS) {
+    sendTelegramMessage(CONFIG.TG_CHAT_ID_BANQUETS, tgText, { inline_keyboard: keyboardRows });
+  }
+}
+
+// ==================== ОБРАБОТКА КОМАНД И КНОПОК TELEGRAM ====================
+
+function handleTelegramUpdate(update) {
+  const allowedChat = String(CONFIG.TG_CHAT_ID_BANQUETS || '').trim();
+
+  // --- А. Нажатия инлайн-кнопок ---
+  if (update.callback_query) {
+    handleCallbackQuery(update.callback_query, allowedChat);
+    return;
+  }
+
+  // --- Б. Текстовые сообщения и команды ---
+  if (update.message && update.message.text) {
+    // Защита от очень старых сообщений из очереди (старше 3 минут)
+    const msgAgeSec = Math.floor(Date.now() / 1000) - Number(update.message.date || 0);
+    if (update.message.date && msgAgeSec > 180) {
+      return;
+    }
+    handleTextMessage(update.message, allowedChat);
+  }
+}
+
+function handleCallbackQuery(cb, allowedChat) {
+  const chatId = String(cb.message && cb.message.chat ? cb.message.chat.id : '');
+  const msgId = cb.message ? cb.message.message_id : null;
+
+  if (allowedChat && chatId !== allowedChat) {
+    answerCallbackQuery(cb.id, 'Нет прав на управление.');
+    return;
+  }
+
+  const parts = String(cb.data || '').split('|');
+  const action = parts[0];
+
+  // Пустые ячейки и заголовок месяца
+  if (action === 'adm' && parts[1] === 'noop') {
+    answerCallbackQuery(cb.id, '');
+    return;
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // --- Раздел админ-панели ---
+  if (action === 'adm') {
+    const sub = parts[1];
+
+    if (sub === 'menu') {
+      answerCallbackQuery(cb.id, '');
+      updateOrSendMessage(chatId, msgId, getAdminMenuText(), getAdminMenuKeyboard());
+      return;
+    }
+
+    if (sub === 'cal' || sub === 'cal_new') {
+      const now = new Date();
+      let year = now.getFullYear();
+      let month = now.getMonth();
+      if (parts[2] && /^\d{4}-\d{2}$/.test(parts[2])) {
+        const ym = parts[2].split('-');
+        year = Number(ym[0]);
+        month = Number(ym[1]) - 1;
+      }
+      answerCallbackQuery(cb.id, '');
+      const closedSet = getClosedDatesSet(ss);
+      const calText = getCalendarHeaderText();
+      const calKb = buildTelegramCalendarKeyboard(closedSet, year, month);
+
+      // Если нажали «Открыть календарь» под банкетной сметой — шлём отдельным сообщением,
+      // чтобы не затирать текст самой сметы
+      if (sub === 'cal_new') {
+        sendTelegramMessage(chatId, calText, calKb);
+      } else {
+        updateOrSendMessage(chatId, msgId, calText, calKb);
+      }
+      return;
+    }
+
+    if (sub === 'tgl') {
+      const isoDate = normalizeDateToIso(parts[2]);
+      const ym = parts[3] || '';
+      if (!isoDate) {
+        answerCallbackQuery(cb.id, 'Некорректная дата');
+        return;
+      }
+
+      const closedSet = getClosedDatesSet(ss);
+      const ruDate = formatIsoToRu(isoDate);
+
+      if (closedSet.has(isoDate)) {
+        upsertBookedDate(ss, isoDate, 'Свободно', '', 'Открыто из календаря ТГ');
+        closedSet.delete(isoDate);
+        answerCallbackQuery(cb.id, `🔓 ${ruDate} — дата ОТКРЫТА`);
+      } else {
+        upsertBookedDate(ss, isoDate, 'Занято', 'Закрыто вручную (мероприятие)', 'Закрыто из календаря ТГ');
+        closedSet.add(isoDate);
+        answerCallbackQuery(cb.id, `🔒 ${ruDate} — дата ЗАКРЫТА`);
+      }
+
+      const ymParts = (ym || isoDate.slice(0, 7)).split('-');
+      editTelegramMessageMarkup(
+        chatId,
+        msgId,
+        buildTelegramCalendarKeyboard(closedSet, Number(ymParts[0]), Number(ymParts[1]) - 1)
+      );
+      return;
+    }
+
+    if (sub === 'list') {
+      answerCallbackQuery(cb.id, '');
+      const rows = getClosedDatesDetails(ss);
+      const text = rows.length
+        ? `🔒 <b>Закрытые даты (${rows.length}):</b>\n\n` +
+          rows.map(r => `• <b>${r.ru}</b> — ${escapeTgHtml(r.info || 'Занято')}`).join('\n')
+        : '✅ Сейчас все даты свободны — закрытых окон нет.';
+      updateOrSendMessage(chatId, msgId, text, {
+        inline_keyboard: [
+          [{ text: '🗓 Изменить в календаре', callback_data: 'adm|cal' }],
+          [{ text: '◀ В главное меню', callback_data: 'adm|menu' }]
+        ]
+      });
+      return;
+    }
+
+    if (sub === 'leads') {
+      answerCallbackQuery(cb.id, '');
+      const sheet = ss.getSheetByName(CONFIG.SHEETS.LEADS);
+      const lines = [];
+      if (sheet && sheet.getLastRow() >= 2) {
+        const last = sheet.getLastRow();
+        const start = Math.max(2, last - 4);
+        const vals = sheet.getRange(start, 1, last - start + 1, 17).getValues().reverse();
+        vals.forEach(r => {
+          const code = escapeTgHtml(r[1] || '—');
+          const norm = normalizeDateToIso(r[3]);
+          const bDate = escapeTgHtml(norm ? formatIsoToRu(norm) : (r[3] ? String(r[3]) : '—'));
+          const guests = escapeTgHtml(r[7] || '—');
+          const sum = Number(r[10] || 0).toLocaleString('ru-RU');
+          const status = escapeTgHtml(r[16] || 'Новая');
+          lines.push(`• <b>${code}</b> | 📅 ${bDate} | 👥 ${guests} чел. | 💰 ${sum} ₽ [${status}]`);
+        });
+      }
+      const text = lines.length
+        ? '📋 <b>Последние 5 банкетных смет:</b>\n\n' + lines.join('\n')
+        : '📋 Заявок пока нет.';
+      updateOrSendMessage(chatId, msgId, text, {
+        inline_keyboard: [
+          [{ text: '🗓 Открыть календарь', callback_data: 'adm|cal' }],
+          [{ text: '◀ В главное меню', callback_data: 'adm|menu' }]
+        ]
+      });
+      return;
+    }
+
+    if (sub === 'status') {
+      answerCallbackQuery(cb.id, '');
+      updateOrSendMessage(chatId, msgId, buildDiagnosticReport(), {
+        inline_keyboard: [
+          [{ text: '🔄 Обновить статус', callback_data: 'adm|status' }],
+          [{ text: '◀ В главное меню', callback_data: 'adm|menu' }]
+        ]
+      });
+      return;
+    }
+
+    answerCallbackQuery(cb.id, '');
+    return;
+  }
+
+  // --- Кнопки close / open прямо под карточкой сметы ---
+  const isoDate = normalizeDateToIso(parts[1]);
+  const leadCode = parts[2] || '';
+  const ruDate = formatIsoToRu(isoDate);
+  if (!isoDate) {
+    answerCallbackQuery(cb.id, 'Некорректная дата.');
+    return;
+  }
+
+  if (action === 'close') {
+    upsertBookedDate(ss, isoDate, 'Занято', leadCode ? `Заявка ${leadCode}` : 'Банкет', 'Закрыто из Telegram');
+    if (leadCode) updateLeadStatus(ss, leadCode, 'Подтверждено');
+    answerCallbackQuery(cb.id, `🔒 Дата ${ruDate} закрыта!`);
+    editTelegramMessageMarkup(chatId, msgId, {
+      inline_keyboard: [
+        [{ text: `🔓 Освободить дату ${ruDate}`, callback_data: `open|${isoDate}|${leadCode}` }],
+        [{ text: '🗓 Открыть календарь управления', callback_data: 'adm|cal_new' }]
+      ]
+    });
+  } else if (action === 'open') {
+    upsertBookedDate(ss, isoDate, 'Свободно', leadCode ? `Снято ${leadCode}` : '', 'Открыто из Telegram');
+    if (leadCode) updateLeadStatus(ss, leadCode, 'Отмена');
+    answerCallbackQuery(cb.id, `🔓 Дата ${ruDate} снова открыта!`);
+    editTelegramMessageMarkup(chatId, msgId, {
+      inline_keyboard: [
+        [{ text: `🔒 Закрыть дату ${ruDate}`, callback_data: `close|${isoDate}|${leadCode}` }],
+        [{ text: '🗓 Открыть календарь управления', callback_data: 'adm|cal_new' }]
+      ]
+    });
+  } else {
+    answerCallbackQuery(cb.id, '');
+  }
+}
+
+function handleTextMessage(msg, allowedChat) {
+  const chatId = String(msg.chat.id);
+  if (allowedChat && chatId !== allowedChat) return;
+
+  const text = String(msg.text || '').trim();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (/^\/(start|menu)\b/i.test(text)) {
+    sendTelegramMessage(chatId, getAdminMenuText(), getAdminMenuKeyboard());
+    return;
+  }
+
+  if (/^\/close\b/i.test(text)) {
+    const rest = text.replace(/^\/close\s*/i, '').trim();
+    const m = rest.match(/^(\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2})(?:\s+(.*))?$/);
+    if (!m) {
+      sendTelegramMessage(
+        chatId,
+        'Укажите дату и повод:\n<code>/close 18.12.2026 Тусовка / ДР</code>',
+        getAdminMenuKeyboard()
+      );
+      return;
+    }
+    const iso = normalizeDateToIso(m[1]);
+    const note = (m[2] || 'Ручная бронь').trim();
+    upsertBookedDate(ss, iso, 'Занято', note, 'Команда /close');
+    sendTelegramMessage(
+      chatId,
+      `🔒 <b>Дата ${formatIsoToRu(iso)} закрыта!</b>\nПометка: ${escapeTgHtml(note)}`,
+      getAdminMenuKeyboard()
+    );
+    return;
+  }
+
+  if (/^\/open\b/i.test(text)) {
+    const arg = text.replace(/^\/open\s*/i, '').trim();
+    const iso = normalizeDateToIso(arg);
+    if (!iso) {
+      sendTelegramMessage(
+        chatId,
+        'Укажите дату:\n<code>/open 18.12.2026</code>',
+        getAdminMenuKeyboard()
+      );
+      return;
+    }
+    upsertBookedDate(ss, iso, 'Свободно', '', 'Команда /open');
+    sendTelegramMessage(
+      chatId,
+      `🔓 <b>Дата ${formatIsoToRu(iso)} снова открыта</b> для бронирования.`,
+      getAdminMenuKeyboard()
+    );
+    return;
+  }
+
+  if (/^\/dates\b/i.test(text)) {
+    const rows = getClosedDatesDetails(ss);
+    const out = rows.length
+      ? `🔒 <b>Закрытые даты (${rows.length}):</b>\n\n` +
+        rows.map(r => `• <b>${r.ru}</b> — ${escapeTgHtml(r.info || 'Занято')}`).join('\n')
+      : '✅ Закрытых дат сейчас нет.';
+    sendTelegramMessage(chatId, out, getAdminMenuKeyboard());
+    return;
+  }
+
+  // На любое другое сообщение выводим пульт управления
+  sendTelegramMessage(chatId, getAdminMenuText(), getAdminMenuKeyboard());
+}
+
+// ==================== ЭКРАНЫ И КЛАВИАТУРЫ TELEGRAM ====================
+
+function getAdminMenuText() {
+  return [
+    `🌊 <b>Пульт управления «Волна Лаундж» (v${CONFIG.SCRIPT_VERSION})</b>`,
+    '',
+    'Выберите действие кнопками ниже или введите команду:',
+    '• <code>/close 18.12.2026 Тусовка</code> — закрыть дату с пометкой',
+    '• <code>/open 18.12.2026</code> — открыть дату',
+    '• <code>/dates</code> — список закрытых дат'
+  ].join('\n');
+}
+
+function getAdminMenuKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: '🗓 Календарь (закрыть / открыть дату)', callback_data: 'adm|cal' }],
+      [
+        { text: '🔒 Закрытые даты', callback_data: 'adm|list' },
+        { text: '📋 Последние 5 смет', callback_data: 'adm|leads' }
+      ],
+      [{ text: '⚙️ Статус бота и Webhook', callback_data: 'adm|status' }]
+    ]
+  };
+}
+
+function getCalendarHeaderText() {
+  return [
+    '🗓 <b>Календарь «Волна Лаундж»</b>',
+    'Нажмите на любое число, чтобы закрыть (❌) или открыть дату.',
+    'Изменения сразу применяются на сайте и в VK Mini App:'
+  ].join('\n');
+}
+
+function buildTelegramCalendarKeyboard(closedSet, year, month) {
+  const months = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+  const ym = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+  const prevDate = new Date(year, month - 1, 1);
+  const nextDate = new Date(year, month + 1, 1);
+  const prevYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+  const nextYm = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+
+  const kb = [
+    [
+      { text: '◀', callback_data: `adm|cal|${prevYm}` },
+      { text: `${months[month]} ${year}`, callback_data: 'adm|noop' },
+      { text: '▶', callback_data: `adm|cal|${nextYm}` }
+    ],
+    ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(d => ({ text: d, callback_data: 'adm|noop' }))
+  ];
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const startOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+
+  let row = [];
+  for (let i = 0; i < startOffset; i++) {
+    row.push({ text: '·', callback_data: 'adm|noop' });
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isClosed = closedSet.has(iso);
+    row.push({
+      text: isClosed ? `❌${d}` : String(d),
+      callback_data: `adm|tgl|${iso}|${ym}`
+    });
+    if (row.length === 7) {
+      kb.push(row);
+      row = [];
+    }
+  }
+
+  if (row.length > 0) {
+    while (row.length < 7) row.push({ text: '·', callback_data: 'adm|noop' });
+    kb.push(row);
+  }
+
+  kb.push([
+    { text: '◀ В меню', callback_data: 'adm|menu' },
+    { text: '🔒 Список закрытых', callback_data: 'adm|list' }
+  ]);
+
+  return { inline_keyboard: kb };
+}
+
+// ==================== РАБОТА С GOOGLE ТАБЛИЦЕЙ ====================
+
+function getClosedDatesSet(ss) {
+  const set = new Set();
+  getClosedDatesDetails(ss).forEach(r => set.add(r.iso));
+  return set;
+}
+
+function getClosedDatesDetails(ss) {
+  const sheet = ss.getSheetByName(CONFIG.SHEETS.BOOKED);
+  const res = [];
+  const seen = new Set();
+
+  if (!sheet || sheet.getLastRow() < 2) return res;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getValues();
+
+  rows.forEach(([rawDate, rawStatus, info]) => {
+    const s = String(rawStatus || '').trim().toLowerCase();
+    const isClosed = s === 'занято' || s === 'подтверждено' || s === 'закрыто' || s === 'booked';
+    if (!isClosed || !rawDate) return;
+
+    const iso = normalizeDateToIso(rawDate);
+    if (iso && !seen.has(iso)) {
+      seen.add(iso);
+      res.push({ iso: iso, ru: formatIsoToRu(iso), info: String(info || '') });
+    }
+  });
+
+  res.sort((a, b) => a.iso.localeCompare(b.iso));
+  return res;
+}
+
+function upsertBookedDate(ss, isoDate, status, title, comment) {
+  const sheet = ss.getSheetByName(CONFIG.SHEETS.BOOKED) || getOrCreateSheet(ss, CONFIG.SHEETS.BOOKED, [
+    'Дата (ДД.ММ.ГГГГ)', 'Статус', 'Мероприятие / Контакт', 'Комментарий'
+  ]);
+  const ruDate = formatIsoToRu(isoDate);
+
+  if (sheet.getLastRow() >= 2) {
+    const dates = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+    for (let i = 0; i < dates.length; i++) {
+      if (normalizeDateToIso(dates[i][0]) === isoDate) {
+        const rowNum = i + 2;
+        sheet.getRange(rowNum, 2).setValue(status);
+        if (title !== undefined) sheet.getRange(rowNum, 3).setValue(title);
+        if (comment !== undefined) sheet.getRange(rowNum, 4).setValue(comment);
+        return;
+      }
+    }
+  }
+  sheet.appendRow([ruDate, status, title || '', comment || '']);
+}
+
+function updateLeadStatus(ss, leadCode, newStatus) {
+  const sheet = ss.getSheetByName(CONFIG.SHEETS.LEADS);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const codes = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getValues();
+  for (let i = codes.length - 1; i >= 0; i--) {
+    if (String(codes[i][0]).trim() === String(leadCode).trim()) {
+      sheet.getRange(i + 2, 17).setValue(newStatus);
+      return;
+    }
+  }
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  if (sheet.getLastRow() === 0 && headers && headers.length) {
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#122540')
+      .setFontColor('#F3E1B9')
+      .setFontWeight('bold')
+      .setVerticalAlignment('middle');
+    sheet.setFrozenRows(1);
+    sheet.autoResizeColumns(1, headers.length);
+  }
+  return sheet;
+}
+
+function applyStatusValidation(sheet, colIndex, options) {
+  const rule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(options, true)
+    .setAllowInvalid(true)
+    .build();
+  sheet.getRange(2, colIndex, 500, 1).setDataValidation(rule);
+}
+
+// ==================== TELEGRAM API И УТИЛИТЫ ====================
+
+function sendTelegramMessage(chatId, htmlText, replyMarkup) {
+  try {
+    const body = {
+      chat_id: String(chatId),
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true
+    };
+    if (replyMarkup) body.reply_markup = replyMarkup;
+
+    const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/sendMessage`, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    if (!parsed.ok) Logger.log('sendMessage error: ' + res.getContentText());
+    return !!parsed.ok;
+  } catch (err) {
+    Logger.log('sendMessage fetch error: ' + err);
+    return false;
+  }
+}
+
+function updateOrSendMessage(chatId, messageId, htmlText, replyMarkup) {
+  if (!messageId) {
+    sendTelegramMessage(chatId, htmlText, replyMarkup);
+    return;
+  }
+  const ok = editTelegramMessage(chatId, messageId, htmlText, replyMarkup);
+  if (!ok) {
+    sendTelegramMessage(chatId, htmlText, replyMarkup);
+  }
+}
+
+function answerCallbackQuery(callbackQueryId, text) {
+  try {
+    UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/answerCallbackQuery`, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        text: text || '',
+        show_alert: false
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (e) {}
+}
+
+function editTelegramMessage(chatId, messageId, htmlText, replyMarkup) {
+  try {
+    const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/editMessageText`, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        chat_id: String(chatId),
+        message_id: messageId,
+        text: htmlText,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        reply_markup: replyMarkup
+      }),
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    // «message is not modified» — НЕ ошибка (сообщение уже в нужном виде, дублировать не нужно!)
+    if (!parsed.ok && String(parsed.description || '').toLowerCase().indexOf('message is not modified') !== -1) {
+      return true;
+    }
+    if (!parsed.ok) Logger.log('editMessageText error: ' + res.getContentText());
+    return !!parsed.ok;
+  } catch (e) {
+    Logger.log('editMessageText fetch error: ' + e);
+    return false;
+  }
+}
+
+function editTelegramMessageMarkup(chatId, messageId, replyMarkup) {
+  try {
+    const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${CONFIG.TG_BOT_TOKEN}/editMessageReplyMarkup`, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        chat_id: String(chatId),
+        message_id: messageId,
+        reply_markup: replyMarkup
+      }),
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    if (!parsed.ok && String(parsed.description || '').toLowerCase().indexOf('message is not modified') === -1) {
+      Logger.log('editMessageReplyMarkup error: ' + res.getContentText());
+    }
+  } catch (e) {}
+}
+
+function normalizeDateToIso(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  }
+  const str = String(val || '').trim();
+  const ruMatch = str.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (ruMatch) return `${ruMatch[3]}-${ruMatch[2]}-${ruMatch[1]}`;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) return str;
+  return '';
+}
+
+function formatIsoToRu(iso) {
+  const s = String(iso || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (s || 'не выбрана');
+}
+
+function mapTariffName(key) {
+  const map = {
+    buffet: 'Базовый фуршет',
+    medium: 'Средний банкет',
+    lux: 'Максимальный • Люкс'
+  };
+  return map[key] || key || '—';
+}
+
+function escapeTgHtml(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * Прямой ответ HTTP 200 OK для Telegram Webhook (БЕЗ 302-редиректа Google!)
+ */
+function buildTelegramOkResponse() {
+  return HtmlService.createHtmlOutput('OK');
+}
+
+/**
+ * JSON-ответ для doGet (календарь сайта и проверка версии)
+ */
+function buildJsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

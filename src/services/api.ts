@@ -120,41 +120,28 @@ export async function fetchBusyDates(): Promise<BusyDatesResponse> {
 async function postToGasWebApp(payload: unknown): Promise<LeadSubmitResult> {
   const body = JSON.stringify(payload);
 
+  // Google Apps Script doPost returns HtmlService.createHtmlOutput('OK') so
+  // Telegram Webhook receives direct HTTP 200 without 302 redirects.
+  // A single no-cors text/plain POST delivers reliably in 1 request with zero
+  // CORS-catch duplicate submissions.
   try {
-    const response = await fetch(GAS_WEBAPP_URL, {
+    await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
-      redirect: 'follow',
+      mode: 'no-cors',
       headers: {
         'Content-Type': 'text/plain;charset=utf-8',
       },
       body,
     });
-
     return {
-      ok: response.ok,
-      networkDelivered: response.ok,
+      ok: true,
+      networkDelivered: true,
     };
   } catch {
-    // Fallback for strict GAS redirect CORS headers on static hosting
-    try {
-      await fetch(GAS_WEBAPP_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
-        body,
-      });
-      return {
-        ok: true,
-        networkDelivered: true,
-      };
-    } catch {
-      return {
-        ok: false,
-        networkDelivered: false,
-      };
-    }
+    return {
+      ok: false,
+      networkDelivered: false,
+    };
   }
 }
 

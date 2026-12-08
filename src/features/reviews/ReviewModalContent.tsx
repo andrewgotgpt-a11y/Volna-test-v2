@@ -42,6 +42,11 @@ interface ReviewModalContentProps {
   onClose: () => void;
 }
 
+function generateReviewId(): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `#RV-${num}`;
+}
+
 function formatMoscowDateTime(date: Date): string {
   const formatted = new Intl.DateTimeFormat('ru-RU', {
     timeZone: 'Europe/Moscow',
@@ -98,6 +103,7 @@ export function ReviewModalContent({
     }
 
     const now = new Date();
+    const reviewId = generateReviewId();
     const sourceLabel =
       vkModule === 'vk-banquet'
         ? 'VK Mini App (Банкеты)'
@@ -109,6 +115,7 @@ export function ReviewModalContent({
     try {
       const result = await submitReview({
         type: 'review',
+        reviewId,
         rating,
         ratingLabel: RATING_LABELS[rating] ?? `${rating} из 5`,
         criteria: selectedCriteria,

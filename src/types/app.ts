@@ -45,6 +45,7 @@ export type ReviewCriterion =
 
 export interface ReviewPayload {
   type: 'review';
+  reviewId: string;
   rating: number;
   ratingLabel: string;
   criteria: ReviewCriterion[];
