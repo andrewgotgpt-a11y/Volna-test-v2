@@ -27,6 +27,7 @@ export interface VenueScheduleStatus {
   todayHoursLabel: string;
   moscowTime: string;
   isWeekendShift: boolean;
+  isDaytimeHookahTariff: boolean;
 }
 
 export type ServiceModalType = 'nutrition' | 'pwa' | 'game' | null;

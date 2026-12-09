@@ -10,12 +10,14 @@ import { Header } from './components/Header';
 import { KitchenClosedToast } from './components/KitchenClosedToast';
 import { ModeControls } from './components/ModeControls';
 import { ThemeTransitionOverlay } from './components/ThemeTransitionOverlay';
+import { VenueHero } from './components/VenueHero';
 import { BanquetPrintSheet } from './features/banquet/BanquetPrintSheet';
 import { useBanquetState } from './features/banquet/useBanquetState';
 import { useHallCart } from './features/cart/useHallCart';
 import { HallMenuView } from './features/menu/HallMenuView';
 import { useDaylightTheme } from './hooks/useDaylightTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
+import { useStopList } from './hooks/useStopList';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
 import { useVkMiniApp } from './hooks/useVkMiniApp';
 import { parseVkLaunchContext } from './utils/vkLaunchParams';
@@ -106,6 +108,7 @@ export default function App() {
   const shareCopiedTimerRef = useRef<number | null>(null);
 
   const schedule = useVenueSchedule();
+  const stopList = useStopList();
   const cart = useHallCart();
   const banquet = useBanquetState();
   const pwa = usePWAInstall();
@@ -387,19 +390,30 @@ export default function App() {
 
       <main className="flex-1">
         {activeMode === 'hall' ? (
-          <HallMenuView
-            cart={cart}
-            isKitchenOpen={schedule.isKitchenOpen}
-            kitchenOpensAtLabel={schedule.kitchenOpensAtLabel}
-            activeSectionId={activeSectionId}
-            onActiveSectionChange={setActiveSectionId}
-            scrollTargetSection={scrollTargetSection}
-            onScrollTargetHandled={handleScrollTargetHandled}
-            onOpenBanquetMatch={
-              vk.vkModule === 'vk-menu' ? undefined : handleOpenBanquetMatch
-            }
-            onKitchenLockedAttempt={handleKitchenLockedAttempt}
-          />
+          <>
+            {vk.vkModule === 'web' ? (
+              <VenueHero
+                isDaytimeHookahTariff={schedule.isDaytimeHookahTariff}
+                onJumpToMenu={() => handleJumpToSection('kitchen')}
+                onGoToBanquet={handleGoToBanquet}
+              />
+            ) : null}
+            <HallMenuView
+              cart={cart}
+              isKitchenOpen={schedule.isKitchenOpen}
+              kitchenOpensAtLabel={schedule.kitchenOpensAtLabel}
+              isDaytimeHookahTariff={schedule.isDaytimeHookahTariff}
+              isItemStopped={stopList.isItemStopped}
+              activeSectionId={activeSectionId}
+              onActiveSectionChange={setActiveSectionId}
+              scrollTargetSection={scrollTargetSection}
+              onScrollTargetHandled={handleScrollTargetHandled}
+              onOpenBanquetMatch={
+                vk.vkModule === 'vk-menu' ? undefined : handleOpenBanquetMatch
+              }
+              onKitchenLockedAttempt={handleKitchenLockedAttempt}
+            />
+          </>
         ) : (
           <Suspense
             fallback={

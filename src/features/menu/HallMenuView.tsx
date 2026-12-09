@@ -41,7 +41,9 @@ import { VariantPickerModal } from './VariantPickerModal';
 interface HallMenuViewProps {
   cart: HallCartApi;
   isKitchenOpen: boolean;
+  isDaytimeHookahTariff: boolean;
   kitchenOpensAtLabel: string;
+  isItemStopped: (name: string) => boolean;
   activeSectionId: MenuSectionId;
   onActiveSectionChange: (sectionId: MenuSectionId) => void;
   scrollTargetSection: MenuSectionId | null;
@@ -114,7 +116,9 @@ function scrollElementIntoView(
 export function HallMenuView({
   cart,
   isKitchenOpen,
+  isDaytimeHookahTariff,
   kitchenOpensAtLabel,
+  isItemStopped,
   activeSectionId,
   onActiveSectionChange,
   scrollTargetSection,
@@ -404,6 +408,7 @@ export function HallMenuView({
                     item={item}
                     qty={cart.getItemQuantity(item.id)}
                     isOrderLocked={isSectionLocked}
+                    isOutOfStock={isItemStopped(item.name)}
                     onLockedOrderAttempt={onKitchenLockedAttempt}
                     onAddMenuItem={cart.addMenuItem}
                     onDecrementKey={cart.decrementKey}
@@ -498,6 +503,7 @@ export function HallMenuView({
                               key={item.id}
                               item={item}
                               qty={cart.getItemQuantity(item.id)}
+                              isOutOfStock={isItemStopped(item.name)}
                               onAddMenuItem={cart.addMenuItem}
                               onDecrementKey={cart.decrementKey}
                               onOpenDetail={setDetailItem}
@@ -524,7 +530,13 @@ export function HallMenuView({
                     >
                       {renderSectionHeader(sectionMetaById.hookah)}
 
-                      {!isFiltering ? <HookahShowcase cart={cart} /> : null}
+                      {!isFiltering ? (
+                        <HookahShowcase
+                          cart={cart}
+                          isDaytimeHookahTariff={isDaytimeHookahTariff}
+                          isItemStopped={isItemStopped}
+                        />
+                      ) : null}
 
                       {filteredData.hookah.length > 0 ? (
                         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -533,6 +545,7 @@ export function HallMenuView({
                               key={item.id}
                               item={item}
                               qty={cart.getItemQuantity(item.id)}
+                              isOutOfStock={isItemStopped(item.name)}
                               onAddMenuItem={cart.addMenuItem}
                               onDecrementKey={cart.decrementKey}
                               onOpenDetail={setDetailItem}
@@ -580,6 +593,7 @@ export function HallMenuView({
                             key={item.id}
                             item={item}
                             qty={cart.getItemQuantity(item.id)}
+                            isOutOfStock={isItemStopped(item.name)}
                             onAddMenuItem={cart.addMenuItem}
                             onDecrementKey={cart.decrementKey}
                             onOpenDetail={setDetailItem}
@@ -636,6 +650,7 @@ export function HallMenuView({
                                 key={item.id}
                                 item={item}
                                 qty={cart.getItemQuantity(item.id)}
+                                isOutOfStock={isItemStopped(item.name)}
                                 onAddMenuItem={cart.addMenuItem}
                                 onDecrementKey={cart.decrementKey}
                                 onOpenDetail={setDetailItem}
@@ -663,6 +678,7 @@ export function HallMenuView({
                                 key={item.id}
                                 item={item}
                                 qty={cart.getItemQuantity(item.id)}
+                                isOutOfStock={isItemStopped(item.name)}
                                 onAddMenuItem={cart.addMenuItem}
                                 onDecrementKey={cart.decrementKey}
                                 onOpenDetail={setDetailItem}
@@ -788,6 +804,7 @@ export function HallMenuView({
         item={detailItem}
         cart={cart}
         isOrderLocked={detailItem?.sectionId === 'kitchen' && !isKitchenOpen}
+        isOutOfStock={detailItem ? isItemStopped(detailItem.name) : false}
         kitchenOpensAtLabel={kitchenOpensAtLabel}
         onLockedOrderAttempt={onKitchenLockedAttempt}
         onClose={() => setDetailItem(null)}
@@ -797,6 +814,7 @@ export function HallMenuView({
       <VariantPickerModal
         item={variantItem}
         cart={cart}
+        isOutOfStock={variantItem ? isItemStopped(variantItem.name) : false}
         onClose={() => setVariantItem(null)}
       />
     </div>

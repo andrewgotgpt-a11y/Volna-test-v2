@@ -6,12 +6,14 @@ import { buildCartKey, type HallCartApi } from '../cart/useHallCart';
 interface VariantPickerModalProps {
   item: MenuItem | null;
   cart: HallCartApi;
+  isOutOfStock?: boolean;
   onClose: () => void;
 }
 
 export function VariantPickerModal({
   item,
   cart,
+  isOutOfStock = false,
   onClose,
 }: VariantPickerModalProps) {
   if (!item || !item.variants || item.variants.length === 0) {
@@ -26,6 +28,12 @@ export function VariantPickerModal({
       onClose={onClose}
     >
       <div className="space-y-3">
+        {isOutOfStock ? (
+          <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]">
+            Позиция временно в стоп-листе — уточните наличие у официанта.
+          </div>
+        ) : null}
+
         {item.description ? (
           <p className="text-xs leading-relaxed text-white/60">
             {item.description}
@@ -51,7 +59,11 @@ export function VariantPickerModal({
                   </p>
                 </div>
 
-                {qty > 0 ? (
+                {isOutOfStock ? (
+                  <span className="text-xs font-medium text-[#fca5a5]">
+                    Нет в наличии
+                  </span>
+                ) : qty > 0 ? (
                   <div className="flex items-center rounded-xl border border-[#c5a059]/40 bg-[#1c212b]">
                     <button
                       type="button"

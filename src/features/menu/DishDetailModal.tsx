@@ -8,6 +8,7 @@ interface DishDetailModalProps {
   item: MenuItem | null;
   cart: HallCartApi;
   isOrderLocked?: boolean;
+  isOutOfStock?: boolean;
   kitchenOpensAtLabel?: string;
   onLockedOrderAttempt?: () => void;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function DishDetailModal({
   item,
   cart,
   isOrderLocked = false,
+  isOutOfStock = false,
   kitchenOpensAtLabel = '18:00',
   onLockedOrderAttempt,
   onClose,
@@ -32,7 +34,22 @@ export function DishDetailModal({
   const singleKey = buildCartKey(item.id);
   const lineTotal = item.price * Math.max(1, qty);
 
-  const footerContent = hasVariants ? (
+  const footerContent = isOutOfStock ? (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-xs text-[#fca5a5]">Временно в стоп-листе</p>
+        <p className="text-sm font-semibold text-white/60">Нет в наличии</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-white/[0.12] bg-[#171b22] px-5 text-sm font-semibold text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+      >
+        Закрыть
+      </button>
+    </div>
+  ) : hasVariants ? (
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-xs text-white/50">
@@ -152,6 +169,13 @@ export function DishDetailModal({
       onClose={onClose}
     >
       <div className="space-y-4">
+        {isOutOfStock ? (
+          <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#fca5a5]">
+            Эта позиция временно находится в стоп-листе. Пожалуйста, уточните
+            актуальное наличие или похожую замену у официанта.
+          </div>
+        ) : null}
+
         {item.image ? (
           <div
             className="pointer-events-none select-none overflow-hidden rounded-xl border border-white/[0.08]"
@@ -161,7 +185,7 @@ export function DishDetailModal({
               src={item.image}
               alt={item.name}
               compact={false}
-              className="aspect-[5/4] w-full"
+              className={`aspect-[5/4] w-full ${isOutOfStock ? 'grayscale-[45%]' : ''}`}
             />
           </div>
         ) : null}
@@ -234,7 +258,11 @@ export function DishDetailModal({
                     </p>
                   </div>
 
-                  {isOrderLocked ? (
+                  {isOutOfStock ? (
+                    <span className="text-xs font-medium text-[#fca5a5]">
+                      Нет в наличии
+                    </span>
+                  ) : isOrderLocked ? (
                     <button
                       type="button"
                       onClick={() => onLockedOrderAttempt?.()}

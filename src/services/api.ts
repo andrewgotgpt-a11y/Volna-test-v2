@@ -4,12 +4,39 @@ import type { BanquetLeadPayload } from '../types/banquet';
 
 export interface BusyDatesResponse {
   dates: string[];
+  stopList: string[];
   syncedAt: string;
 }
 
 export interface LeadSubmitResult {
   ok: boolean;
   networkDelivered: boolean;
+}
+
+function extractStopListFromPayload(payload: unknown): string[] {
+  if (typeof payload !== 'object' || payload === null) {
+    return [];
+  }
+  const record = payload as Record<string, unknown>;
+  const rawList = record.stopList ?? record.stop_list ?? record.stoplist;
+  if (!Array.isArray(rawList)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of rawList) {
+    const name =
+      typeof entry === 'string'
+        ? entry.trim()
+        : typeof entry === 'object' && entry !== null
+          ? String((entry as Record<string, unknown>).name ?? '').trim()
+          : '';
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      result.push(name);
+    }
+  }
+  return result;
 }
 
 /**
@@ -84,9 +111,8 @@ function extractDatesFromPayload(payload: unknown): string[] {
 }
 
 /**
- * Единый слой API для занятых банкетных дат.
- * Текущий бэкенд: Google Apps Script (GAS_WEBAPP_URL).
- * На Этапе 2 легко заменяется на PocketBase без изменений в UI-компонентах.
+ * Единый слой API для занятых банкетных дат и живого стоп-листа.
+ * Текущий бэкенд: Google Apps Script v3.0 (GAS_WEBAPP_URL).
  */
 export async function fetchBusyDates(): Promise<BusyDatesResponse> {
   const controller = new AbortController();
@@ -106,15 +132,21 @@ export async function fetchBusyDates(): Promise<BusyDatesResponse> {
 
     const data: unknown = await response.json();
     const dates = extractDatesFromPayload(data);
+    const stopList = extractStopListFromPayload(data);
     const syncedAt = new Intl.DateTimeFormat('ru-RU', {
       hour: '2-digit',
       minute: '2-digit',
     }).format(new Date());
 
-    return { dates, syncedAt };
+    return { dates, stopList, syncedAt };
   } finally {
     window.clearTimeout(timeoutId);
   }
+}
+
+export async function fetchStopList(): Promise<string[]> {
+  const { stopList } = await fetchBusyDates();
+  return stopList;
 }
 
 async function postToGasWebApp(payload: unknown): Promise<LeadSubmitResult> {

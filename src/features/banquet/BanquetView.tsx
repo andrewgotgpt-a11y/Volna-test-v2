@@ -2,7 +2,10 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Maximize2,
   Minus,
   Plus,
   Printer,
@@ -26,9 +29,11 @@ import {
   BANQUET_PRESETS,
   BANQUET_START_TIMES,
 } from '../../data/banquetMenu';
-import type { BanquetCategoryId, BanquetTab } from '../../types/banquet';
+import { BANQUET_VENUE_GALLERIES } from '../../data/venueImages';
+import type { BanquetCategoryId, BanquetFormatId, BanquetTab } from '../../types/banquet';
 import { BanquetCalendar } from './BanquetCalendar';
 import { BanquetMenuTab } from './BanquetMenuTab';
+import { VenueGalleryLightbox } from './VenueGalleryLightbox';
 import { formatRuDate, type BanquetApi } from './useBanquetState';
 
 interface BanquetViewProps {
@@ -62,6 +67,17 @@ export function BanquetView({
 }: BanquetViewProps) {
   const { state, totals } = banquet;
   const [printHintVisible, setPrintHintVisible] = useState(false);
+  const [galleryIndexes, setGalleryIndexes] = useState<
+    Record<BanquetFormatId, number>
+  >({
+    floor2: 0,
+    full: 0,
+  });
+  const [lightboxState, setLightboxState] = useState<{
+    format: BanquetFormatId;
+    title: string;
+    index: number;
+  } | null>(null);
 
   const handlePrintPdf = () => {
     if (typeof window === 'undefined' || typeof window.print !== 'function') {
@@ -161,72 +177,172 @@ export function BanquetView({
             </p>
           </div>
 
-          {/* Format cards (Floor 2 vs Full Building) */}
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {/* Format cards (Floor 2 vs Full Building) with real venue photos */}
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
             {BANQUET_FORMATS.map((option) => {
               const isSelected = state.format === option.id;
+              const photos = BANQUET_VENUE_GALLERIES[option.id];
+              const currentIdx = galleryIndexes[option.id] ?? 0;
+              const activePhoto = photos[currentIdx] ?? photos[0];
+
+              const stepPhoto = (delta: number) => {
+                setGalleryIndexes((prev) => ({
+                  ...prev,
+                  [option.id]:
+                    ((prev[option.id] ?? 0) + delta + photos.length) %
+                    photos.length,
+                }));
+              };
+
               return (
-                <button
+                <article
                   key={option.id}
-                  type="button"
-                  onClick={() => banquet.setFormat(option.id)}
-                  aria-pressed={isSelected}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-colors sm:p-5 ${
+                  className={`flex flex-col justify-between overflow-hidden rounded-2xl border transition-colors ${
                     isSelected
                       ? 'border-[#c5a059] bg-[#1c212b]'
                       : 'border-white/[0.08] bg-[#171b22] hover:border-[#c5a059]/40'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#c5a059]">
-                        {option.badge}
-                      </span>
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full border ${
-                          isSelected
-                            ? 'border-[#c5a059] bg-[#c5a059] text-[#111317]'
-                            : 'border-white/20 text-transparent'
-                        }`}
+                  {/* Real hall photo gallery header */}
+                  {activePhoto ? (
+                    <div
+                      data-theme-lock="dark"
+                      className="relative aspect-[16/10] w-full overflow-hidden bg-[#111317]"
+                    >
+                      <img
+                        src={activePhoto.src}
+                        alt={activePhoto.alt}
+                        loading="lazy"
+                        decoding="async"
+                        onClick={() =>
+                          setLightboxState({
+                            format: option.id,
+                            title: option.title,
+                            index: currentIdx,
+                          })
+                        }
+                        className="h-full w-full cursor-pointer object-cover transition-transform duration-300 hover:scale-[1.02]"
+                      />
+
+                      {/* Bottom dark scrim + caption */}
+                      <div
                         aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0d1015]/92 via-[#0d1015]/50 to-transparent"
+                      />
+
+                      {/* Top right fullscreen button */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxState({
+                            format: option.id,
+                            title: option.title,
+                            index: currentIdx,
+                          })
+                        }
+                        aria-label={`Открыть фото крупно: ${option.title}`}
+                        className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-[#111317]/75 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
                       >
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
+                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      {/* Bottom caption + gallery prev/next controls */}
+                      <div className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-2">
+                        <p className="line-clamp-1 text-[11px] font-medium text-[#f5efe4] drop-shadow">
+                          {activePhoto.caption}
+                        </p>
+
+                        {photos.length > 1 ? (
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => stepPhoto(-1)}
+                              aria-label={`Предыдущее фото: ${option.title}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-[#111317]/80 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
+                            >
+                              <ChevronLeft
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <span className="min-w-[34px] text-center text-[11px] font-semibold text-[#f3e1b9] tabular-nums drop-shadow">
+                              {currentIdx + 1}/{photos.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => stepPhoto(1)}
+                              aria-label={`Следующее фото: ${option.title}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-[#111317]/80 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
+                            >
+                              <ChevronRight
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Selectable card body */}
+                  <button
+                    type="button"
+                    onClick={() => banquet.setFormat(option.id)}
+                    aria-pressed={isSelected}
+                    className="flex flex-1 flex-col justify-between p-4 text-left sm:p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[#c5a059]">
+                          {option.badge}
+                        </span>
+                        <span
+                          className={`flex h-6 w-6 items-center justify-center rounded-full border ${
+                            isSelected
+                              ? 'border-[#c5a059] bg-[#c5a059] text-[#111317]'
+                              : 'border-white/20 text-transparent'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+                          {option.title}
+                        </h3>
+                        <span className="text-xs font-medium text-white/60">
+                          {option.capacityShort}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                        {option.pricePer6Hours.toLocaleString('ru-RU')} ₽{' '}
+                        <span className="text-xs font-normal text-white/55">
+                          / 6 часов закрытия
+                        </span>
+                      </p>
+
+                      <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-white/75">
+                        {option.bullets.map((bullet) => (
+                          <li key={bullet} className="flex items-start gap-2">
+                            <span
+                              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c5a059]"
+                              aria-hidden="true"
+                            />
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
-                        {option.title}
-                      </h3>
-                      <span className="text-xs font-medium text-white/60">
-                        {option.capacityShort}
-                      </span>
-                    </div>
-
-                    <p className="mt-1 text-lg font-bold text-white tabular-nums">
-                      {option.pricePer6Hours.toLocaleString('ru-RU')} ₽{' '}
-                      <span className="text-xs font-normal text-white/55">
-                        / 6 часов закрытия
-                      </span>
+                    <p className="mt-3 border-t border-white/[0.08] pt-2.5 text-xs italic text-white/55">
+                      {option.summary}
                     </p>
-
-                    <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-white/75">
-                      {option.bullets.map((bullet) => (
-                        <li key={bullet} className="flex items-start gap-2">
-                          <span
-                            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c5a059]"
-                            aria-hidden="true"
-                          />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <p className="mt-3 border-t border-white/[0.08] pt-2.5 text-xs italic text-white/55">
-                    {option.summary}
-                  </p>
-                </button>
+                  </button>
+                </article>
               );
             })}
           </div>
@@ -675,6 +791,24 @@ export function BanquetView({
           </div>
         ) : null}
       </section>
+
+      {lightboxState !== null ? (
+        <VenueGalleryLightbox
+          title={lightboxState.title}
+          photos={BANQUET_VENUE_GALLERIES[lightboxState.format]}
+          activeIndex={lightboxState.index}
+          onIndexChange={(nextIndex) => {
+            setLightboxState((prev) =>
+              prev ? { ...prev, index: nextIndex } : null,
+            );
+            setGalleryIndexes((prev) => ({
+              ...prev,
+              [lightboxState.format]: nextIndex,
+            }));
+          }}
+          onClose={() => setLightboxState(null)}
+        />
+      ) : null}
     </div>
   );
 }

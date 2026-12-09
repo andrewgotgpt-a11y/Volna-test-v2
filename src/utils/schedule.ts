@@ -82,6 +82,7 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
   const todayIsWeekend = isWeekendScheduleDay(dayOfWeek);
   const todayCloseLabel = todayIsWeekend ? '02:00' : '01:00';
   const todayHoursLabel = `${formatTwoDigits(OPEN_HOUR)}:00–${todayCloseLabel}`;
+  const isWeekdayCalendar = dayOfWeek >= 1 && dayOfWeek <= 5;
 
   // Overnight hours (00:00–04:59) belong to the previous calendar day's shift:
   // both lounge and main kitchen stay open until 01:00 (Sun–Thu) / 02:00 (Fri–Sat).
@@ -100,11 +101,13 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
       todayHoursLabel,
       moscowTime,
       isWeekendShift: prevWasWeekend,
+      isDaytimeHookahTariff: false,
     };
   }
 
   // Active daytime & evening shift (13:00–23:59):
   // Lounge is open from 13:00; main kitchen accepts orders from 18:00 MSK.
+  // Weekday hookah daytime tariff (800 ₽) applies Mon–Fri before 18:00 MSK.
   if (hour >= OPEN_HOUR) {
     return {
       isOpen: true,
@@ -114,6 +117,7 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
       todayHoursLabel,
       moscowTime,
       isWeekendShift: todayIsWeekend,
+      isDaytimeHookahTariff: isWeekdayCalendar && hour < KITCHEN_OPEN_HOUR,
     };
   }
 
@@ -126,5 +130,6 @@ export function getVenueScheduleStatus(date: Date = new Date()): VenueScheduleSt
     todayHoursLabel,
     moscowTime,
     isWeekendShift: todayIsWeekend,
+    isDaytimeHookahTariff: isWeekdayCalendar,
   };
 }

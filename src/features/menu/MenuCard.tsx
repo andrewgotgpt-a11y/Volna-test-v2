@@ -8,6 +8,7 @@ interface MenuCardProps {
   item: MenuItem;
   qty: number;
   isOrderLocked?: boolean;
+  isOutOfStock?: boolean;
   onLockedOrderAttempt?: () => void;
   onAddMenuItem: (item: MenuItem) => void;
   onDecrementKey: (key: string) => void;
@@ -26,6 +27,7 @@ export const MenuCard = memo(function MenuCard({
   item,
   qty,
   isOrderLocked = false,
+  isOutOfStock = false,
   onLockedOrderAttempt,
   onAddMenuItem,
   onDecrementKey,
@@ -39,9 +41,11 @@ export const MenuCard = memo(function MenuCard({
   return (
     <article
       className={`group flex gap-3 rounded-2xl border bg-[#171b22] p-3 transition-colors duration-150 ${
-        qty > 0
-          ? 'border-[#c5a059]/40'
-          : 'border-white/[0.08] hover:border-white/[0.15]'
+        isOutOfStock
+          ? 'border-white/[0.06] opacity-75'
+          : qty > 0
+            ? 'border-[#c5a059]/40'
+            : 'border-white/[0.08] hover:border-white/[0.15]'
       }`}
     >
       {/* Dish photo (always openable to view full details even when kitchen ordering is locked) */}
@@ -55,7 +59,9 @@ export const MenuCard = memo(function MenuCard({
           <MenuImage
             src={item.image}
             alt={item.name}
-            className="h-[88px] w-[88px] rounded-xl sm:h-24 sm:w-24"
+            className={`h-[88px] w-[88px] rounded-xl sm:h-24 sm:w-24 ${
+              isOutOfStock ? 'grayscale-[45%]' : ''
+            }`}
           />
         </button>
       ) : null}
@@ -97,11 +103,31 @@ export const MenuCard = memo(function MenuCard({
 
         {/* Bottom bar: price + action */}
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <span className="text-[15px] font-bold text-[#f3e1b9] tabular-nums">
+          <span
+            className={`text-[15px] font-bold tabular-nums ${
+              isOutOfStock ? 'text-white/45 line-through' : 'text-[#f3e1b9]'
+            }`}
+          >
             {priceText}
           </span>
 
-          {isOrderLocked ? (
+          {isOutOfStock ? (
+            <div className="flex items-center gap-1.5">
+              {qty > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onDecrementKey(singleKey)}
+                  aria-label={`Убрать из блокнота: ${item.name}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b] text-white/75 hover:text-[#f3e1b9]"
+                >
+                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+              <span className="inline-flex min-h-[36px] items-center rounded-xl border border-[#f87171]/30 bg-[#f87171]/10 px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#fca5a5]">
+                Нет в наличии
+              </span>
+            </div>
+          ) : isOrderLocked ? (
             qty > 0 ? (
               <div className="flex items-center rounded-xl border border-white/[0.12] bg-[#1c212b]">
                 <button

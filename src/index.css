@@ -236,7 +236,7 @@ html[data-theme="light"] :is([class^="bg-[#1c212b]"], [class*=" bg-[#1c212b]"]):
 }
 
 /* Modal sheets should be bright clean ivory */
-html[data-theme="light"] [role="dialog"] > :is([class^="bg-[#1c212b]"], [class*=" bg-[#1c212b]"]) {
+html[data-theme="light"] [role="dialog"]:not([data-theme-lock="dark"]) > :is([class^="bg-[#1c212b]"], [class*=" bg-[#1c212b]"]) {
   background-color: #fcfaf6;
 }
 
@@ -329,6 +329,10 @@ html[data-theme="light"] :is([class^="text-[#34d399]"], [class*=" text-[#34d399]
 
 html[data-theme="light"] :is([class^="text-[#f87171]"], [class*=" text-[#f87171]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
   color: #dc2626;
+}
+
+html[data-theme="light"] :is([class^="text-[#fca5a5]"], [class*=" text-[#fca5a5]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
+  color: #b91c1c;
 }
 
 /* Inputs & placeholders */

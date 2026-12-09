@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Flame,
   Plus,
   RefreshCw,
@@ -20,14 +21,23 @@ import type { HallCartApi } from '../cart/useHallCart';
 
 interface HookahShowcaseProps {
   cart: HallCartApi;
+  isDaytimeHookahTariff: boolean;
+  isItemStopped?: (name: string) => boolean;
 }
 
-export function HookahShowcase({ cart }: HookahShowcaseProps) {
+export function HookahShowcase({
+  cart,
+  isDaytimeHookahTariff,
+  isItemStopped,
+}: HookahShowcaseProps) {
+  const defaultTariffId = isDaytimeHookahTariff
+    ? HOOKAH_BUILDER_TARIFFS[0].id
+    : HOOKAH_BUILDER_TARIFFS[1].id;
+
   const initialDailyIndex = useMemo(() => getDailyMixIndex(), []);
   const [mixIndex, setMixIndex] = useState<number>(initialDailyIndex);
-  const [mixTariffId, setMixTariffId] = useState<string>(
-    HOOKAH_BUILDER_TARIFFS[1].id,
-  );
+  const [mixTariffId, setMixTariffId] = useState<string>(defaultTariffId);
+  const mixTariffTouchedRef = useRef(false);
   const [mixAddedFeedback, setMixAddedFeedback] = useState(false);
 
   // Taste mini-builder state
@@ -37,21 +47,36 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
     'Ягодный',
     'Свежий / Мята',
   ]);
-  const [builderTariffId, setBuilderTariffId] = useState<string>(
-    HOOKAH_BUILDER_TARIFFS[1].id,
-  );
+  const [builderTariffId, setBuilderTariffId] =
+    useState<string>(defaultTariffId);
+  const builderTariffTouchedRef = useRef(false);
   const [builderAddedFeedback, setBuilderAddedFeedback] = useState(false);
+
+  // Auto-switch between daytime 800 ₽ and evening 1000 ₽ tariff when Moscow time crosses 18:00
+  useEffect(() => {
+    if (!mixTariffTouchedRef.current) {
+      setMixTariffId(defaultTariffId);
+    }
+    if (!builderTariffTouchedRef.current) {
+      setBuilderTariffId(defaultTariffId);
+    }
+  }, [defaultTariffId]);
 
   const currentMix = HOOKAH_DAILY_MIXES[mixIndex] ?? HOOKAH_DAILY_MIXES[0];
   const isTodayDefaultMix = mixIndex === initialDailyIndex;
+  const isCurrentMixStopped = Boolean(isItemStopped?.(currentMix.name));
 
   const activeMixTariff =
     HOOKAH_BUILDER_TARIFFS.find((t) => t.id === mixTariffId) ??
-    HOOKAH_BUILDER_TARIFFS[1];
+    (isDaytimeHookahTariff
+      ? HOOKAH_BUILDER_TARIFFS[0]
+      : HOOKAH_BUILDER_TARIFFS[1]);
 
   const activeBuilderTariff =
     HOOKAH_BUILDER_TARIFFS.find((t) => t.id === builderTariffId) ??
-    HOOKAH_BUILDER_TARIFFS[1];
+    (isDaytimeHookahTariff
+      ? HOOKAH_BUILDER_TARIFFS[0]
+      : HOOKAH_BUILDER_TARIFFS[1]);
 
   const handleNextMix = () => {
     setMixIndex((prev) => (prev + 1) % HOOKAH_DAILY_MIXES.length);
@@ -65,6 +90,9 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
   };
 
   const handleAddDailyMix = () => {
+    if (isCurrentMixStopped) {
+      return;
+    }
     cart.addCustomItem({
       key: `hookah-mix::${currentMix.id}::${activeMixTariff.id}`,
       itemId: `hookah-mix-${currentMix.id}`,
@@ -110,7 +138,18 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
   };
 
   return (
-    <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+    <div className="mb-4 space-y-3">
+      {isDaytimeHookahTariff ? (
+        <div className="flex items-center gap-2 rounded-xl border border-[#c5a059]/35 bg-[#c5a059]/10 px-3.5 py-2 text-xs font-medium text-[#f3e1b9]">
+          <Clock className="h-3.5 w-3.5 shrink-0 text-[#c5a059]" aria-hidden="true" />
+          <span>
+            Сейчас действует дневной тариф будней до 18:00 МСК — классика от{' '}
+            <strong className="tabular-nums">800 ₽</strong> (выбран автоматически)
+          </span>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {/* Mix of the Day Card (14 master builds rotation) */}
       <div className="flex flex-col justify-between rounded-2xl border border-[#c5a059]/35 bg-[#171b22] p-4">
         <div>
@@ -173,7 +212,10 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
           <select
             aria-label="Тариф для микса дня"
             value={mixTariffId}
-            onChange={(event) => setMixTariffId(event.target.value)}
+            onChange={(event) => {
+              mixTariffTouchedRef.current = true;
+              setMixTariffId(event.target.value);
+            }}
             className="min-h-[44px] flex-1 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-white/90 focus:border-[#c5a059]/60"
           >
             {HOOKAH_BUILDER_TARIFFS.map((tariff) => (
@@ -183,25 +225,31 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={handleAddDailyMix}
-            className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.98]"
-          >
-            {mixAddedFeedback ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                <span>Добавлено</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span className="tabular-nums">
-                  В выбор · {activeMixTariff.price} ₽
-                </span>
-              </>
-            )}
-          </button>
+          {isCurrentMixStopped ? (
+            <span className="flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-4 text-xs font-semibold text-[#fca5a5]">
+              Нет в наличии
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAddDailyMix}
+              className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.98]"
+            >
+              {mixAddedFeedback ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>Добавлено</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span className="tabular-nums">
+                    В выбор · {activeMixTariff.price} ₽
+                  </span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -296,7 +344,10 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
           <select
             aria-label="Тариф для конструктора вкуса"
             value={builderTariffId}
-            onChange={(event) => setBuilderTariffId(event.target.value)}
+            onChange={(event) => {
+              builderTariffTouchedRef.current = true;
+              setBuilderTariffId(event.target.value);
+            }}
             className="min-h-[44px] flex-1 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-white/90 focus:border-[#c5a059]/60"
           >
             {HOOKAH_BUILDER_TARIFFS.map((tariff) => (
@@ -326,6 +377,7 @@ export function HookahShowcase({ cart }: HookahShowcaseProps) {
             )}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
