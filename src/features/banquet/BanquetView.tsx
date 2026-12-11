@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -45,6 +45,7 @@ interface BanquetViewProps {
   activeMenuCategory: BanquetCategoryId;
   onMenuCategoryChange: (categoryId: BanquetCategoryId) => void;
   onOpenLeadModal: () => void;
+  onOpenNutritionTable?: () => void;
   isVkBanquet?: boolean;
   shareCopied?: boolean;
   onShareClick?: () => void;
@@ -60,6 +61,7 @@ export function BanquetView({
   activeMenuCategory,
   onMenuCategoryChange,
   onOpenLeadModal,
+  onOpenNutritionTable,
   isVkBanquet = false,
   shareCopied = false,
   onShareClick,
@@ -78,6 +80,18 @@ export function BanquetView({
     title: string;
     index: number;
   } | null>(null);
+
+  useEffect(() => {
+    const allPhotos = [
+      ...BANQUET_VENUE_GALLERIES.floor2,
+      ...BANQUET_VENUE_GALLERIES.full,
+    ];
+    allPhotos.forEach((photo) => {
+      const preloader = new window.Image();
+      preloader.decoding = 'async';
+      preloader.src = photo.src;
+    });
+  }, []);
 
   const handlePrintPdf = () => {
     if (typeof window === 'undefined' || typeof window.print !== 'function') {
@@ -212,7 +226,8 @@ export function BanquetView({
                       <img
                         src={activePhoto.src}
                         alt={activePhoto.alt}
-                        loading="lazy"
+                        loading="eager"
+                        fetchPriority="high"
                         decoding="async"
                         onClick={() =>
                           setLightboxState({
@@ -650,6 +665,7 @@ export function BanquetView({
             onSearchChange={onMenuSearchChange}
             activeCategory={activeMenuCategory}
             onCategoryChange={onMenuCategoryChange}
+            onOpenNutritionTable={onOpenNutritionTable}
           />
         </div>
       )}

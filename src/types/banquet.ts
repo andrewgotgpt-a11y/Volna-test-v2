@@ -1,3 +1,5 @@
+import type { NutritionInfo } from './menu';
+
 export type BanquetCategoryId =
   | 'salads'
   | 'platters'
@@ -22,6 +24,7 @@ export interface BanquetItem {
   price: number;
   tag?: string;
   description?: string;
+  nutrition?: NutritionInfo;
 }
 
 export type BanquetFormatId = 'floor2' | 'full';

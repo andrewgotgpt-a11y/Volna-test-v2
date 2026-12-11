@@ -6,9 +6,10 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     sectionId: 'snacks',
     subCategoryId: 'snacks-beer',
     subCategoryLabel: 'Снеки к пиву & хрустящие закуски',
-    name: 'Арахис солёный',
+    name: 'Арахис',
     weight: '100 г',
     price: 200,
+    nutrition: { kcal: 585, protein: 26, fat: 49, carbs: 16 },
   },
   {
     id: 'snack-chechil-cheese',
@@ -18,6 +19,7 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     name: 'Сыр косичка копчёный',
     weight: '50 г',
     price: 200,
+    nutrition: { kcal: 158, protein: 10, fat: 13, carbs: 1 },
   },
   {
     id: 'snack-croutons',
@@ -27,6 +29,7 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     name: 'Сухарики',
     weight: '100 г',
     price: 250,
+    nutrition: { kcal: 410, protein: 11, fat: 12, carbs: 64 },
   },
   {
     id: 'snack-nachos',
@@ -36,6 +39,7 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     name: 'Начос',
     weight: '70 г',
     price: 250,
+    nutrition: { kcal: 345, protein: 5, fat: 17, carbs: 43 },
   },
   {
     id: 'snack-nachos-chef',
@@ -46,6 +50,9 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     weight: '70 г начос + 40 г соуса',
     price: 290,
     isHit: true,
+    description:
+      'Тонкий лаваш, запечённый с ароматным маслом и специями. Подаётся с соусом',
+    nutrition: { kcal: 395, protein: 8, fat: 21, carbs: 44 },
   },
   {
     id: 'snack-dried-squid',
@@ -55,6 +62,7 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     name: 'Кальмар сушёный',
     weight: '50 г',
     price: 300,
+    nutrition: { kcal: 145, protein: 31, fat: 1, carbs: 3 },
   },
   {
     id: 'snack-pistachios',
@@ -64,30 +72,11 @@ export const SNACK_ITEMS: readonly MenuItem[] = [
     name: 'Отборные фисташки',
     weight: '100 г',
     price: 350,
+    nutrition: { kcal: 310, protein: 11, fat: 25, carbs: 15 },
   },
 ] as const;
 
 export const CORKAGE_ITEMS: readonly MenuItem[] = [
-  {
-    id: 'corkage-soft',
-    sectionId: 'snacks',
-    subCategoryId: 'snacks-corkage',
-    subCategoryLabel: 'Пробковый сбор (за 1 единицу)',
-    name: 'Пробковый сбор: безалкогольные напитки',
-    weight: 'за 1 ед.',
-    price: 100,
-    description: 'Действует на напитки, принесённые с собой',
-  },
-  {
-    id: 'corkage-beer',
-    sectionId: 'snacks',
-    subCategoryId: 'snacks-corkage',
-    subCategoryLabel: 'Пробковый сбор (за 1 единицу)',
-    name: 'Пробковый сбор: пиво',
-    weight: 'за 1 ед.',
-    price: 200,
-    description: 'Действует на напитки, принесённые с собой',
-  },
   {
     id: 'corkage-wine',
     sectionId: 'snacks',
@@ -144,7 +133,8 @@ export const PROMO_ITEMS: readonly PromoItem[] = [
   {
     id: 'promo-yandex-review',
     badge: 'Отзыв',
-    title: 'Скидка 10% за отзыв на Яндекс.Картах',
-    description: 'Оставьте отзыв о «Волна Лаундж» и покажите его сотруднику.',
+    title: 'Скидка 10% за отзыв',
+    description:
+      'Оставьте отзыв о «Волна Лаундж» на любых картах (Яндекс Карты, 2ГИС, Google Карты и др.) и покажите его сотруднику.',
   },
 ] as const;

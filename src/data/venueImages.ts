@@ -1,10 +1,10 @@
-import buildingExteriorImg from '../assets/venue/building-exterior.jpg';
-import floor1BarImg from '../assets/venue/floor1-bar.jpg';
-import floor1VipImg from '../assets/venue/floor1-vip.jpg';
-import floor2BanquetImg from '../assets/venue/floor2-banquet.jpg';
-import floor2HallImg from '../assets/venue/floor2-hall.jpg';
-import heroLoungeImg from '../assets/venue/hero-lounge.jpg';
-import summerVerandaImg from '../assets/venue/summer-veranda.jpg';
+import buildingExteriorImg from '../assets/venue/building-exterior.webp';
+import floor1BarImg from '../assets/venue/floor1-bar.webp';
+import floor1VipImg from '../assets/venue/floor1-vip.webp';
+import floor2BanquetImg from '../assets/venue/floor2-banquet.webp';
+import floor2HallImg from '../assets/venue/floor2-hall.webp';
+import heroLoungeImg from '../assets/venue/hero-lounge.webp';
+import summerVerandaImg from '../assets/venue/summer-veranda.webp';
 import type { BanquetFormatId } from '../types/banquet';
 
 export interface VenuePhoto {
@@ -58,7 +58,8 @@ export const BANQUET_VENUE_GALLERIES: Record<BanquetFormatId, readonly VenuePhot
     {
       id: 'summer-veranda',
       src: summerVerandaImg,
-      caption: 'Крытая летняя веранда (доступна в тёплый сезон)',
+      caption:
+        'Крытая летняя веранда (только летом и ранней осенью; зимой и весной закрыта)',
       alt: 'Крытая деревянная летняя веранда «Волна Лаундж» с мягкими диванами',
     },
   ],

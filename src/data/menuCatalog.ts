@@ -1,5 +1,10 @@
 import type { MenuItem, MenuSectionMeta } from '../types/menu';
-import { BAR_ITEMS, BAR_SUBCATEGORIES } from './bar';
+import {
+  BAR_ITEMS,
+  BAR_SUBCATEGORIES,
+  BEER_ITEMS,
+  BEER_SUBCATEGORIES,
+} from './bar';
 import { DESSERT_ITEMS, FRYER_ITEMS, SAUCE_ITEMS } from './fryerAndDesserts';
 import { HOOKAH_ITEMS } from './hookah';
 import { KITCHEN_ITEMS, KITCHEN_SUBCATEGORIES } from './kitchen';
@@ -51,9 +56,17 @@ export const MENU_SECTIONS: readonly MenuSectionMeta[] = [
     title: 'Коктейльная и барная карта',
     shortTitle: 'Бар',
     icon: '🍸',
-    subtitle: 'Коктейли, домашние настойки, шоты и пивная карта',
+    subtitle: 'Фирменные коктейли, домашние настойки и шоты',
     notice: 'Скидка 10% за барной стойкой для всех гостей у контактного бара',
     subCategories: BAR_SUBCATEGORIES,
+  },
+  {
+    id: 'beer',
+    title: 'Пивная карта',
+    shortTitle: 'Пиво',
+    icon: '🍺',
+    subtitle: 'Стекло и банка • 0,44–0,5 л • 18 сортов',
+    subCategories: BEER_SUBCATEGORIES,
   },
   {
     id: 'snacks',
@@ -79,6 +92,7 @@ export const ALL_MENU_ITEMS: readonly MenuItem[] = [
   ...TEA_AND_COFFEE_ITEMS,
   ...DESSERT_ITEMS,
   ...BAR_ITEMS,
+  ...BEER_ITEMS,
   ...SNACK_ITEMS,
   ...CORKAGE_ITEMS,
 ];

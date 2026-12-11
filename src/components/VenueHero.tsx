@@ -63,7 +63,9 @@ export function VenueHero({
                 className="h-3.5 w-3.5 shrink-0 text-[#c5a059]"
                 aria-hidden="true"
               />
-              <span className="leading-tight">2 этажа + веранда</span>
+              <span className="leading-tight">
+                2 этажа + веранда (летом)
+              </span>
             </div>
 
             <div className="flex items-center gap-2 rounded-xl border border-white/12 bg-[#111317]/65 px-2.5 py-2 backdrop-blur-sm">

@@ -6,9 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowRight, Gift, SearchX, Wifi } from 'lucide-react';
+import { ArrowRight, Gift, Info, SearchX, Wifi } from 'lucide-react';
 import { BANQUET_ITEMS } from '../../data/banquetMenu';
-import { BAR_ITEMS } from '../../data/bar';
+import { BAR_ITEMS, BEER_ITEMS } from '../../data/bar';
 import {
   DESSERT_ITEMS,
   FRYER_ITEMS,
@@ -153,6 +153,7 @@ export function HallMenuView({
     const desserts = filterList(DESSERT_ITEMS);
     const hookah = filterList(HOOKAH_ITEMS);
     const bar = filterList(BAR_ITEMS);
+    const beer = filterList(BEER_ITEMS);
     const teaCoffee = filterList(TEA_AND_COFFEE_ITEMS);
     const snacks = filterList(SNACK_ITEMS);
     const corkage = filterList(CORKAGE_ITEMS);
@@ -189,6 +190,7 @@ export function HallMenuView({
       desserts,
       hookah,
       bar,
+      beer,
       teaCoffee,
       snacks,
       corkage,
@@ -204,6 +206,7 @@ export function HallMenuView({
     filteredData.desserts.length +
     filteredData.hookah.length +
     filteredData.bar.length +
+    filteredData.beer.length +
     filteredData.teaCoffee.length +
     filteredData.snacks.length +
     filteredData.corkage.length +
@@ -432,6 +435,65 @@ export function HallMenuView({
     return map;
   }, []);
 
+  const detailSiblingItems = useMemo<readonly MenuItem[]>(() => {
+    if (!detailItem) {
+      return [];
+    }
+
+    const orderBySectionSubCategories = (
+      sectionId: MenuSectionId,
+      items: readonly MenuItem[],
+    ): MenuItem[] => {
+      const subCategories = sectionMetaById[sectionId]?.subCategories;
+      if (!subCategories || subCategories.length === 0) {
+        return [...items];
+      }
+      const ordered: MenuItem[] = [];
+      for (const sub of subCategories) {
+        for (const candidate of items) {
+          if (candidate.subCategoryId === sub.id) {
+            ordered.push(candidate);
+          }
+        }
+      }
+      return ordered.length > 0 ? ordered : [...items];
+    };
+
+    const getOrderedSectionItems = (sectionId: MenuSectionId): MenuItem[] => {
+      switch (sectionId) {
+        case 'kitchen':
+          return orderBySectionSubCategories('kitchen', filteredData.kitchen);
+        case 'fryer':
+          return [...filteredData.fryer];
+        case 'hookah':
+          return [...filteredData.hookah];
+        case 'tea-coffee':
+          return orderBySectionSubCategories(
+            'tea-coffee',
+            filteredData.teaCoffee,
+          );
+        case 'desserts':
+          return [...filteredData.desserts];
+        case 'bar':
+          return orderBySectionSubCategories('bar', filteredData.bar);
+        case 'beer':
+          return orderBySectionSubCategories('beer', filteredData.beer);
+        case 'snacks':
+          return [...filteredData.snacks, ...filteredData.corkage];
+        case 'promos':
+          return [];
+      }
+    };
+
+    if (isFiltering) {
+      return MENU_SECTIONS.flatMap((section) =>
+        getOrderedSectionItems(section.id),
+      );
+    }
+
+    return getOrderedSectionItems(detailItem.sectionId);
+  }, [detailItem, filteredData, isFiltering, sectionMetaById]);
+
   return (
     <div>
       <StickyMenuBar
@@ -467,7 +529,23 @@ export function HallMenuView({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
+          <div>
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5 text-xs leading-relaxed text-white/70">
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a059]"
+                aria-hidden="true"
+              />
+              <p>
+                <span className="font-medium text-[#f3e1b9]">
+                  Аллергены и состав:
+                </span>{' '}
+                если у вас есть аллергия или непереносимость отдельных
+                продуктов, предупредите официанта — мы подскажем состав и по
+                возможности изменим блюдо.
+              </p>
+            </div>
+
+            <div className="divide-y divide-white/[0.06]">
             {MENU_SECTIONS.map((section) => {
               switch (section.id) {
                 case 'kitchen':
@@ -613,6 +691,19 @@ export function HallMenuView({
                       {renderGroupedSection(
                         sectionMetaById.bar,
                         filteredData.bar,
+                      )}
+                    </div>
+                  );
+
+                case 'beer':
+                  if (filteredData.beer.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <div key="beer" className="pb-6">
+                      {renderGroupedSection(
+                        sectionMetaById.beer,
+                        filteredData.beer,
                       )}
                     </div>
                   );
@@ -795,6 +886,7 @@ export function HallMenuView({
                 </div>
               </section>
             ) : null}
+            </div>
           </div>
         )}
       </div>
@@ -802,11 +894,13 @@ export function HallMenuView({
       {/* Modals for Dish details (КБЖУ) & Variant selection */}
       <DishDetailModal
         item={detailItem}
+        items={detailSiblingItems}
         cart={cart}
         isOrderLocked={detailItem?.sectionId === 'kitchen' && !isKitchenOpen}
         isOutOfStock={detailItem ? isItemStopped(detailItem.name) : false}
         kitchenOpensAtLabel={kitchenOpensAtLabel}
         onLockedOrderAttempt={onKitchenLockedAttempt}
+        onSelectItem={setDetailItem}
         onClose={() => setDetailItem(null)}
         onOpenVariants={handleOpenVariants}
       />

@@ -335,6 +335,10 @@ html[data-theme="light"] :is([class^="text-[#fca5a5]"], [class*=" text-[#fca5a5]
   color: #b91c1c;
 }
 
+html[data-theme="light"] :is([class^="text-[#fca5a5]"], [class*=" text-[#fca5a5]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
+  color: #b91c1c;
+}
+
 /* Inputs & placeholders */
 html[data-theme="light"] input,
 html[data-theme="light"] textarea,

@@ -14,6 +14,7 @@ interface SheetModalProps {
   subtitle?: string;
   maxWidthClass?: string;
   disableEscape?: boolean;
+  scrollResetKey?: string | number;
   footer?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -29,6 +30,7 @@ export function SheetModal({
   subtitle,
   maxWidthClass = 'md:max-w-md',
   disableEscape = false,
+  scrollResetKey,
   footer,
   onClose,
   children,
@@ -86,6 +88,12 @@ export function SheetModal({
       }
     };
   }, [isOpen, disableEscape, onClose]);
+
+  useEffect(() => {
+    if (isOpen && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [isOpen, scrollResetKey]);
 
   const applyDragVisuals = useCallback((offsetY: number) => {
     const sheet = sheetRef.current;

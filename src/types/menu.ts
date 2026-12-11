@@ -16,6 +16,7 @@ export type MenuSectionId =
   | 'desserts'
   | 'hookah'
   | 'bar'
+  | 'beer'
   | 'tea-coffee'
   | 'snacks'
   | 'promos';

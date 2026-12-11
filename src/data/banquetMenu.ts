@@ -39,7 +39,7 @@ export const BANQUET_FORMATS: readonly BanquetFormatOption[] = [
     bullets: [
       'Банкет + танцпол: банкет на 2-м этаже (до 30–40 чел.) + 1-й этаж под танцпол и велком-зону',
       'Фуршетный формат: комфортно до 50+ гостей с размещением на обоих этажах',
-      'Зонирование: 2 этажа, танцплощадка, зона для фотозоны, комнаты с приставками + кабинка с PlayStation 5',
+      'Зонирование: 2 этажа, танцплощадка, зона для фотозоны, комнаты с приставками + кабинка с PlayStation 5 (крытая летняя веранда открыта только летом и ранней осенью; зимой и весной не работает)',
       'Полное закрытие: в здании находитесь только вы, ваши гости и команда заведения',
     ],
   },
@@ -50,11 +50,12 @@ export const BANQUET_INCLUDED_IN_RENT: readonly string[] = [
   'Сервис и персонал: работа команды до 4 сотрудников на смене — без дополнительного сервисного сбора',
   'Ваш праздничный торт: можно принести свой торт без доплат за вынос (тарелки и приборы включены)',
   'Декор и фотозона: подготовка зала и помощь в размещении вашей фотозоны',
+  'Летняя веранда: работает только в тёплый сезон (летом и ранней осенью); в зимний и весенний периоды закрыта',
 ] as const;
 
 export const BANQUET_ALCOHOL_AND_OPTIONS: readonly string[] = [
   'Без минимального чека по кухне: вы заказываете только те блюда из меню, которые нужны вашим гостям',
-  'Безалкогольные напитки и пиво: заказываются по барной карте заведения (пробковый сбор не применяется)',
+  'Безалкогольные напитки и пиво: пробковый сбор на Б/А продукцию и пиво не действует (доступны по барной карте заведения)',
   'Свой алкоголь (пробковый сбор за 1 бутылку): вино и напитки до 20% — 400 ₽; крепкий алкоголь от 20% — 500 ₽',
   'Дополнительно по запросу: кальянный безлимит на время банкета, подбор проверенных DJ и ведущего',
 ] as const;
@@ -149,7 +150,8 @@ export const BANQUET_CATEGORIES: readonly BanquetCategoryMeta[] = [
 ] as const;
 
 /**
- * Все 75 позиций банкетного и фуршетного меню Антона Чистякова строго 1-в-1 из PDF.
+ * Все 75 позиций банкетного и фуршетного меню Антона Чистякова строго 1-в-1 из PDF
+ * с расчётным КБЖУ на стандартную порцию.
  */
 export const BANQUET_ITEMS: readonly BanquetItem[] = [
   // =========================================================================
@@ -164,6 +166,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Классика',
     description:
       'Нежное куриное филе, хрустящий салат айсберг, пармезан, томаты черри, перепелиные яйца, соус «Цезарь» и печёные гренки.',
+    nutrition: { kcal: 365, protein: 22, fat: 22, carbs: 19 },
   },
   {
     id: 'bq-salad-caesar-shrimp',
@@ -174,6 +177,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Морской',
     description:
       'Обжаренные королевские креветки, салат айсберг, пармезан, томаты черри, перепелиное яйцо, соус «Цезарь» и печёные гренки.',
+    nutrition: { kcal: 340, protein: 20, fat: 20, carbs: 19 },
   },
   {
     id: 'bq-salad-caesar-trout',
@@ -184,6 +188,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Деликатесный',
     description:
       'Ломтики слабосолёной карельской форели, салат айсберг, пармезан, черри, перепелиные яйца, фирменный соус и хрустящие гренки.',
+    nutrition: { kcal: 385, protein: 21, fat: 25, carbs: 19 },
   },
   {
     id: 'bq-salad-roastbeef',
@@ -194,6 +199,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'От шефа',
     description:
       'Сочный ростбиф, айсберг, черри, болгарский перец, запечённые картофельные дольки, корнишоны и медово-горчичная заправка.',
+    nutrition: { kcal: 335, protein: 19, fat: 19, carbs: 22 },
   },
   {
     id: 'bq-salad-greek-royal',
@@ -204,6 +210,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Свежий • Песто',
     description:
       'Сыр фета, вяленые томаты, айсберг, болгарский перец, свежие огурцы, оливки, маринованный лук, оливковое масло и соус песто.',
+    nutrition: { kcal: 275, protein: 7, fat: 22, carbs: 12 },
   },
   {
     id: 'bq-salad-country',
@@ -214,6 +221,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Сытный',
     description:
       'Баварские колбаски, копчёная буженина, румяные картофельные дольки, маринованные огурчики, айсберг, черри, зелень и фирменная заправка.',
+    nutrition: { kcal: 420, protein: 16, fat: 29, carbs: 23 },
   },
   {
     id: 'bq-salad-mimosa-trout',
@@ -224,6 +232,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Нежный',
     description:
       'Слоёный салат с форелью слабого посола, отварным картофелем, морковью, куриным и перепелиным яйцом, зеленью и майонезом.',
+    nutrition: { kcal: 390, protein: 15, fat: 27, carbs: 21 },
   },
   {
     id: 'bq-salad-herring-fur-coat',
@@ -234,6 +243,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'Традиция',
     description:
       'Классическое исполнение с филе сельди слабого посола, отварным картофелем, морковью, яйцами, сладкой свёклой, майонезом и зеленью.',
+    nutrition: { kcal: 360, protein: 11, fat: 24, carbs: 25 },
   },
   {
     id: 'bq-salad-olivier',
@@ -244,6 +254,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: 'На выбор',
     description:
       'На ваш выбор: с любимой докторской колбасой или с копчёной бужениной, картофелем, морковью, яйцом, зеленью и огурчиком.',
+    nutrition: { kcal: 380, protein: 12, fat: 26, carbs: 24 },
   },
 
   // =========================================================================
@@ -257,6 +268,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1290,
     description:
       'Домашняя буженина, ростбиф, сырокопчёные деликатесы, горчица и маринованные корнишоны.',
+    nutrition: { kcal: 940, protein: 76, fat: 68, carbs: 6 },
   },
   {
     id: 'bq-platter-fish',
@@ -266,6 +278,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1490,
     description:
       'Лосось и карельская форель слабого посола, копчёный тунец, лимон, маслины и свежая зелень.',
+    nutrition: { kcal: 645, protein: 68, fat: 40, carbs: 4 },
   },
   {
     id: 'bq-platter-cheese',
@@ -275,6 +288,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1150,
     description:
       'Благородный Дор Блю, выдержанный пармезан, маасдам и мягкие сыры с мёдом, виноградом и орехами.',
+    nutrition: { kcal: 1020, protein: 58, fat: 74, carbs: 32 },
   },
   {
     id: 'bq-platter-veggie',
@@ -284,6 +298,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 650,
     description:
       'Свежие спелые томаты, хрустящие огурцы, сладкий болгарский перец, редис и ароматная зелень.',
+    nutrition: { kcal: 95, protein: 4, fat: 1, carbs: 18 },
   },
   {
     id: 'bq-platter-pickles',
@@ -293,6 +308,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 690,
     description:
       'Хрустящие бочковые огурчики, маринованные томаты черри, квашеная капуста и маринованный красный лук.',
+    nutrition: { kcal: 110, protein: 4, fat: 1, carbs: 22 },
   },
   {
     id: 'bq-platter-fruit',
@@ -302,6 +318,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 990,
     description:
       'С сезонными фруктами и ягодами лучшего качества. Вы можете выбрать всё самое любимое.',
+    nutrition: { kcal: 330, protein: 4, fat: 2, carbs: 78 },
   },
 
   // =========================================================================
@@ -316,6 +333,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 420,
     description:
       'Нежная ветчина с пикантной сырно-чесночной начинкой и зеленью',
+    nutrition: { kcal: 540, protein: 28, fat: 44, carbs: 8 },
   },
   {
     id: 'bq-snack-eggplant-rolls',
@@ -326,6 +344,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 460,
     description:
       'Обжаренные слайсы баклажана с творожным сыром, грецким орехом и чесноком',
+    nutrition: { kcal: 430, protein: 11, fat: 36, carbs: 16 },
   },
   {
     id: 'bq-snack-fried-cheese',
@@ -336,6 +355,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 450,
     description:
       'Хрустящие сырные палочки в золотистой панировке с тягучей серединкой',
+    nutrition: { kcal: 640, protein: 29, fat: 44, carbs: 32 },
   },
   {
     id: 'bq-snack-chicken-wings',
@@ -345,6 +365,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '300 г',
     price: 600,
     description: 'Запечённые до румяной корочки сочные куриные крылышки',
+    nutrition: { kcal: 690, protein: 54, fat: 48, carbs: 10 },
   },
   {
     id: 'bq-snack-breaded-shrimp',
@@ -354,6 +375,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '200 г',
     price: 650,
     description: 'Тигровые креветки в воздушной хрустящей панировке',
+    nutrition: { kcal: 460, protein: 26, fat: 24, carbs: 34 },
   },
   {
     id: 'bq-snack-fish-batter',
@@ -363,6 +385,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '200 г',
     price: 490,
     description: 'Нежное филе белой рыбы в тонком золотистом кляре',
+    nutrition: { kcal: 470, protein: 28, fat: 26, carbs: 30 },
   },
   {
     id: 'bq-skewer-chicken',
@@ -371,6 +394,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Мини-шашлычки с курицей',
     weight: '150 г',
     price: 450,
+    nutrition: { kcal: 270, protein: 34, fat: 13, carbs: 4 },
   },
   {
     id: 'bq-skewer-shrimp',
@@ -379,6 +403,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Мини-шашлычки с креветками',
     weight: '120 г',
     price: 690,
+    nutrition: { kcal: 175, protein: 24, fat: 8, carbs: 2 },
   },
   {
     id: 'bq-skewer-salmon',
@@ -387,6 +412,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Мини-шашлычки с лососем',
     weight: '120 г',
     price: 750,
+    nutrition: { kcal: 255, protein: 24, fat: 17, carbs: 2 },
   },
 
   // =========================================================================
@@ -402,6 +428,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1190,
     description:
       'Нежная говяжья вырезка идеальной прожарки под насыщенным соусом Деми-гласс',
+    nutrition: { kcal: 410, protein: 39, fat: 25, carbs: 7 },
   },
   {
     id: 'bq-hot-pork-ribs-bbq',
@@ -412,6 +439,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1290,
     description:
       'Томлёные рёбра в глазури барбекю с картофельными дольками и сочным салатом коул-слоу',
+    nutrition: { kcal: 1180, protein: 58, fat: 78, carbs: 62 },
   },
   {
     id: 'bq-hot-pork-ribs-honey-mustard',
@@ -422,6 +450,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1350,
     description:
       'Рёбрышки в пряном медово-горчичном соусе с печёным картофелем и салатом коул-слоу',
+    nutrition: { kcal: 1210, protein: 58, fat: 79, carbs: 66 },
   },
   {
     id: 'bq-hot-pork-steak-pepper',
@@ -432,6 +461,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 850,
     description:
       'Сочный свиной стейк на гриле с румяными картофельными дольками и перечным соусом',
+    nutrition: { kcal: 720, protein: 37, fat: 44, carbs: 42 },
   },
   {
     id: 'bq-hot-pork-medallion-mushroom',
@@ -441,6 +471,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '140/90 г',
     price: 630,
     description: 'Сочная свиная вырезка под нежным сливочно-грибным соусом',
+    nutrition: { kcal: 465, protein: 34, fat: 33, carbs: 8 },
   },
   {
     id: 'bq-hot-buzhenina-grill',
@@ -451,6 +482,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 640,
     description:
       'Ароматная пряная буженина собственного приготовления, обжаренная на гриле',
+    nutrition: { kcal: 450, protein: 36, fat: 33, carbs: 2 },
   },
   {
     id: 'bq-hot-french-meat',
@@ -461,6 +493,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 650,
     description:
       'Запечённая свиная корейка с томатами, шампиньонами и румяной сырной шапкой',
+    nutrition: { kcal: 625, protein: 38, fat: 48, carbs: 10 },
   },
   // Блюда из птицы (3)
   {
@@ -471,6 +504,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '190 г',
     price: 630,
     description: 'Сочное куриное филе в японских хрустящих сухарях панко',
+    nutrition: { kcal: 470, protein: 36, fat: 24, carbs: 28 },
   },
   {
     id: 'bq-hot-chicken-pockets',
@@ -481,6 +515,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 580,
     description:
       'Запечённое куриное филе с начинкой из обжаренных шампиньонов, лука и тягучего сыра',
+    nutrition: { kcal: 440, protein: 42, fat: 27, carbs: 7 },
   },
   {
     id: 'bq-hot-chicken-grill',
@@ -491,6 +526,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 510,
     description:
       'Нежная куриная грудка в ароматных травах, приготовленная на гриле',
+    nutrition: { kcal: 255, protein: 38, fat: 11, carbs: 2 },
   },
   // Рыбные блюда (2)
   {
@@ -502,6 +538,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 1170,
     description:
       'Филе судака на гриле под бархатистым сливочно-шпинатным соусом',
+    nutrition: { kcal: 345, protein: 34, fat: 21, carbs: 6 },
   },
   {
     id: 'bq-hot-salmon-caviar',
@@ -512,6 +549,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 970,
     description:
       'Сочный стейк норвежской сёмги с деликатным сливочно-икорным соусом',
+    nutrition: { kcal: 325, protein: 24, fat: 24, carbs: 2 },
   },
   // Гарниры к горячему (8, порция 150 г)
   {
@@ -521,6 +559,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Картофель фри',
     weight: '150 г',
     price: 190,
+    nutrition: { kcal: 435, protein: 5, fat: 22, carbs: 54 },
   },
   {
     id: 'bq-side-rice-veggies',
@@ -529,6 +568,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Рис длиннозёрный с овощами',
     weight: '150 г',
     price: 210,
+    nutrition: { kcal: 210, protein: 5, fat: 5, carbs: 36 },
   },
   {
     id: 'bq-side-mashed-potato',
@@ -537,6 +577,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Картофельное пюре',
     weight: '150 г',
     price: 220,
+    nutrition: { kcal: 195, protein: 4, fat: 9, carbs: 24 },
   },
   {
     id: 'bq-side-potato-wedges',
@@ -545,6 +586,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Картофельные дольки запечённые',
     weight: '150 г',
     price: 240,
+    nutrition: { kcal: 255, protein: 4, fat: 11, carbs: 35 },
   },
   {
     id: 'bq-side-baby-potato',
@@ -553,6 +595,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Картофель бэби',
     weight: '150 г',
     price: 260,
+    nutrition: { kcal: 225, protein: 4, fat: 9, carbs: 32 },
   },
   {
     id: 'bq-side-veggie-saute',
@@ -561,6 +604,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Овощное соте',
     weight: '150 г',
     price: 260,
+    nutrition: { kcal: 155, protein: 3, fat: 10, carbs: 13 },
   },
   {
     id: 'bq-side-steamed-veggies',
@@ -569,6 +613,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Овощи на пару в сливочном соусе',
     weight: '150 г',
     price: 300,
+    nutrition: { kcal: 170, protein: 4, fat: 12, carbs: 11 },
   },
   {
     id: 'bq-side-grilled-veggies',
@@ -577,6 +622,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     name: 'Овощи гриль (перец, шампиньоны, кабачки)',
     weight: '150 г',
     price: 320,
+    nutrition: { kcal: 135, protein: 4, fat: 8, carbs: 11 },
   },
 
   // =========================================================================
@@ -592,6 +638,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 145,
     description:
       'Королевская креветка, благородный сыр с голубой плесенью и сладкий виноград',
+    nutrition: { kcal: 72, protein: 5, fat: 4, carbs: 4 },
   },
   {
     id: 'bq-canape-shrimp-parmesan',
@@ -602,6 +649,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 140,
     description:
       'Королевская креветка, хрустящий свежий огурец и выдержанный пармезан',
+    nutrition: { kcal: 68, protein: 6, fat: 4, carbs: 2 },
   },
   {
     id: 'bq-canape-caesar-quail',
@@ -612,6 +660,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 120,
     description:
       'Куриное филе, пармезан, салат айсберг, томат черри и половинка перепелиного яйца',
+    nutrition: { kcal: 82, protein: 6, fat: 5, carbs: 3 },
   },
   {
     id: 'bq-canape-country',
@@ -622,6 +671,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 115,
     description:
       'Печёный картофель Айдахо, баварская колбаска, айсберг и хрустящий корнишон',
+    nutrition: { kcal: 105, protein: 4, fat: 7, carbs: 7 },
   },
   {
     id: 'bq-canape-caprese',
@@ -632,6 +682,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 110,
     description:
       'Томат черри, шарик нежной моцареллы, айсберг и капля бальзамического соуса',
+    nutrition: { kcal: 65, protein: 4, fat: 4, carbs: 3 },
   },
   {
     id: 'bq-canape-greek',
@@ -642,6 +693,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 105,
     description:
       'Сыр фета, сладкий болгарский перец, свежий огурец, черри и лист айсберга',
+    nutrition: { kcal: 62, protein: 3, fat: 5, carbs: 2 },
   },
   {
     id: 'bq-canape-cherry-maasdam',
@@ -652,6 +704,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 95,
     description:
       'Спелый томат черри, кубик сливочного сыра маасдам и свежий салат айсберг',
+    nutrition: { kcal: 78, protein: 5, fat: 6, carbs: 1 },
   },
   // Хрустящие тарталетки с холодными салатами (4)
   {
@@ -662,6 +715,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '50 г',
     price: 110,
     description: 'Классический оливье в хрустящей песочной корзиночке',
+    nutrition: { kcal: 138, protein: 4, fat: 9, carbs: 11 },
   },
   {
     id: 'bq-tartlet-stolichny',
@@ -671,6 +725,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '50 г',
     price: 115,
     description: 'Сытный салат с отварным куриным филе и овощами',
+    nutrition: { kcal: 132, protein: 5, fat: 8, carbs: 10 },
   },
   {
     id: 'bq-tartlet-caesar-classic',
@@ -680,6 +735,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '55 г',
     price: 125,
     description: 'Нежный цыплёнок, айсберг, пармезан и соус «Цезарь»',
+    nutrition: { kcal: 145, protein: 6, fat: 9, carbs: 10 },
   },
   {
     id: 'bq-tartlet-caesar-shrimp',
@@ -689,6 +745,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '55 г',
     price: 150,
     description: 'Королевская креветка, айсберг, черри, пармезан и фирменный соус',
+    nutrition: { kcal: 140, protein: 6, fat: 8, carbs: 10 },
   },
   // Горячие запечённые тарталетки (2)
   {
@@ -700,6 +757,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 145,
     description:
       'Куриное филе и обжаренные шампиньоны в сливочном соусе под румяной сырной корочкой',
+    nutrition: { kcal: 178, protein: 7, fat: 12, carbs: 11 },
   },
   {
     id: 'bq-tartlet-chicken-pineapple',
@@ -710,6 +768,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 145,
     description:
       'Нежное куриное филе, сочные кусочки ананаса и запечённый тягучий сыр',
+    nutrition: { kcal: 172, protein: 7, fat: 10, carbs: 13 },
   },
   // Французские мини-круассаны (4, порция 65 г)
   {
@@ -721,6 +780,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 195,
     description:
       'Слоёный круассан, слабосолёный лосось, свежий огурец, крем-сыр и лёгкий соус',
+    nutrition: { kcal: 215, protein: 8, fat: 13, carbs: 16 },
   },
   {
     id: 'bq-croissant-tuna',
@@ -731,6 +791,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 190,
     description:
       'Копчёный тунец, крем-сыр с укропом, пикантный соус чипотле и хрустящий салат айсберг',
+    nutrition: { kcal: 205, protein: 9, fat: 11, carbs: 17 },
   },
   {
     id: 'bq-croissant-chicken-caesar',
@@ -741,6 +802,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 175,
     description:
       'Сочное филе цыплёнка су-вид, свежий огурец, салат айсберг и фирменный соус Цезарь',
+    nutrition: { kcal: 200, protein: 8, fat: 11, carbs: 17 },
   },
   {
     id: 'bq-croissant-ham-pickle',
@@ -751,6 +813,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 170,
     description:
       'Слайсы нежной ветчины, маринованные огурчики, салат айсберг и бургер-соус',
+    nutrition: { kcal: 210, protein: 7, fat: 12, carbs: 18 },
   },
 
   // =========================================================================
@@ -767,6 +830,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: '2 мини-сэндвича',
     description:
       'Лосось слабого посола, спелое авокадо, крем-сыр, свежий огурец, хрустящий айсберг и лёгкий соус на подпечённых тостах.',
+    nutrition: { kcal: 255, protein: 11, fat: 14, carbs: 21 },
   },
   {
     id: 'bq-sandwich-club-ham-egg',
@@ -778,6 +842,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: '2 мини-сэндвича • Для встречи гостей',
     description:
       '2 слайса ветчины, глазунья, сыр, айсберг, маринованные огурчики и бургер-соус. Прекрасно подходит для встречи гостей.',
+    nutrition: { kcal: 265, protein: 12, fat: 14, carbs: 22 },
   },
   {
     id: 'bq-sandwich-buzhenina-bbq',
@@ -789,6 +854,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: '2 мини-сэндвича',
     description:
       'Ароматная буженина, маринованный огурец, салат айсберг, свежие томаты и соус барбекю на подпечённых тостах.',
+    nutrition: { kcal: 250, protein: 12, fat: 12, carbs: 23 },
   },
   {
     id: 'bq-sandwich-chicken-cheese',
@@ -800,6 +866,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     tag: '2 мини-сэндвича',
     description:
       'Нежное филе цыплёнка су-вид, сыр, свежий огурец, салат айсберг и соус «Цезарь» на подпечённых тостах.',
+    nutrition: { kcal: 245, protein: 13, fat: 12, carbs: 21 },
   },
   // Коллекция брускетт на хрустящем багете (10 авторских вкусов • 1 шт.)
   {
@@ -811,6 +878,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 195,
     description:
       'Королевские креветки, спелое авокадо, крем-сыр, капля лимона и кунжут',
+    nutrition: { kcal: 148, protein: 7, fat: 8, carbs: 12 },
   },
   {
     id: 'bq-bruschetta-salmon-olive',
@@ -821,6 +889,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 195,
     description:
       'Лосось слабой соли, нежный крем-сыр, оливка и мини-долька лимона',
+    nutrition: { kcal: 152, protein: 7, fat: 8, carbs: 12 },
   },
   {
     id: 'bq-bruschetta-salmon-cucumber',
@@ -831,6 +900,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 195,
     description:
       'Лосось слабой соли, свежий огурец, крем-сыр и ароматная зелень',
+    nutrition: { kcal: 146, protein: 7, fat: 8, carbs: 12 },
   },
   {
     id: 'bq-bruschetta-buzhenina-bbq',
@@ -841,6 +911,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 160,
     description:
       'Буженина, айсберг, маринованный огурец, соус барбекю и оливка',
+    nutrition: { kcal: 158, protein: 7, fat: 8, carbs: 14 },
   },
   {
     id: 'bq-bruschetta-chicken',
@@ -850,6 +921,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '1 шт.',
     price: 160,
     description: 'Куриное филе, салат айсберг, сыр, свежий огурец и соус Цезарь',
+    nutrition: { kcal: 150, protein: 8, fat: 7, carbs: 13 },
   },
   {
     id: 'bq-bruschetta-ham-chipotle',
@@ -860,6 +932,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 160,
     description:
       'Нежная ветчина, айсберг, пикантный соус чипотле и томат черри',
+    nutrition: { kcal: 155, protein: 6, fat: 8, carbs: 14 },
   },
   {
     id: 'bq-bruschetta-mushrooms-bacon',
@@ -870,6 +943,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 160,
     description:
       'Жареные шампиньоны, хрустящий бекон и лёгкий соус с зеленью',
+    nutrition: { kcal: 168, protein: 6, fat: 10, carbs: 13 },
   },
   {
     id: 'bq-bruschetta-baltic-herring',
@@ -880,6 +954,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     price: 180,
     description:
       'Сельдь слабой соли, печёный картофель, горчичный соус и красный лук',
+    nutrition: { kcal: 162, protein: 6, fat: 9, carbs: 14 },
   },
   {
     id: 'bq-bruschetta-sprats-egg',
@@ -889,6 +964,7 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '1 шт.',
     price: 175,
     description: 'Копчёные шпроты, отварное яйцо, оливки и колечко красного лука',
+    nutrition: { kcal: 172, protein: 7, fat: 10, carbs: 13 },
   },
   {
     id: 'bq-bruschetta-salami-cornichons',
@@ -898,5 +974,6 @@ export const BANQUET_ITEMS: readonly BanquetItem[] = [
     weight: '1 шт.',
     price: 155,
     description: 'Пряная салями, салат айсберг, корнишоны, бургер-соус и черри',
+    nutrition: { kcal: 175, protein: 6, fat: 11, carbs: 13 },
   },
 ] as const;

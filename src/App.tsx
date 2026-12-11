@@ -86,6 +86,9 @@ export default function App() {
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [activeServiceModal, setActiveServiceModal] =
     useState<ServiceModalType>(null);
+  const [nutritionInitialScope, setNutritionInitialScope] = useState<
+    'hall' | 'banquet'
+  >('hall');
   const [activeLegalModal, setActiveLegalModal] =
     useState<LegalModalType>(null);
   const [cookieChoice, setCookieChoice] =
@@ -267,13 +270,24 @@ export default function App() {
 
   const handleOpenServiceModal = useCallback(
     (modal: Exclude<ServiceModalType, null>) => {
+      if (modal === 'nutrition') {
+        setNutritionInitialScope(activeMode === 'banquet' ? 'banquet' : 'hall');
+      }
       setActiveSheet(null);
       setActiveLegalModal(null);
       setBanquetLeadOpen(false);
       setActiveServiceModal(modal);
     },
-    [],
+    [activeMode],
   );
+
+  const handleOpenBanquetNutritionTable = useCallback(() => {
+    setNutritionInitialScope('banquet');
+    setActiveSheet(null);
+    setActiveLegalModal(null);
+    setBanquetLeadOpen(false);
+    setActiveServiceModal('nutrition');
+  }, []);
 
   const handleOpenLegalModal = useCallback(
     (modal: Exclude<LegalModalType, null>) => {
@@ -435,6 +449,7 @@ export default function App() {
                 setActiveServiceModal(null);
                 setBanquetLeadOpen(true);
               }}
+              onOpenNutritionTable={handleOpenBanquetNutritionTable}
               isVkBanquet={vk.vkModule === 'vk-banquet'}
               shareCopied={shareCopied}
               onShareClick={() => void handleShareApp()}
@@ -511,6 +526,7 @@ export default function App() {
         <Suspense fallback={null}>
           <NutritionTableModal
             isOpen={true}
+            initialScope={nutritionInitialScope}
             onClose={() => setActiveServiceModal(null)}
           />
         </Suspense>

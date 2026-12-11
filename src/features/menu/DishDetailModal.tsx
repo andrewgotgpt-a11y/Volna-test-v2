@@ -1,4 +1,12 @@
-import { Lock, Minus, Plus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Info, Lock, Minus, Plus } from 'lucide-react';
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+} from 'motion/react';
 import { SheetModal } from '../../components/SheetModal';
 import type { MenuItem } from '../../types/menu';
 import { buildCartKey, type HallCartApi } from '../cart/useHallCart';
@@ -6,25 +14,253 @@ import { MenuImage } from './MenuImage';
 
 interface DishDetailModalProps {
   item: MenuItem | null;
+  items?: readonly MenuItem[];
   cart: HallCartApi;
   isOrderLocked?: boolean;
   isOutOfStock?: boolean;
   kitchenOpensAtLabel?: string;
   onLockedOrderAttempt?: () => void;
+  onSelectItem?: (item: MenuItem) => void;
   onClose: () => void;
   onOpenVariants: (item: MenuItem) => void;
 }
 
+const SWIPE_ACTIVATION_PX = 8;
+const SWIPE_TRIGGER_DISTANCE_PX = 48;
+const SWIPE_FLICK_DISTANCE_PX = 20;
+const SWIPE_FLICK_VELOCITY = 0.32;
+
+const slideVariants = {
+  enter: (custom: { direction: number; reduced: boolean }) => ({
+    x: custom.reduced ? 0 : custom.direction > 0 ? 72 : -72,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (custom: { direction: number; reduced: boolean }) => ({
+    x: custom.reduced ? 0 : custom.direction > 0 ? -72 : 72,
+    opacity: 0,
+  }),
+};
+
 export function DishDetailModal({
   item,
+  items = [],
   cart,
   isOrderLocked = false,
   isOutOfStock = false,
   kitchenOpensAtLabel = '18:00',
   onLockedOrderAttempt,
+  onSelectItem,
   onClose,
   onOpenVariants,
 }: DishDetailModalProps) {
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const swipeZoneRef = useRef<HTMLDivElement | null>(null);
+  const dragX = useMotionValue(0);
+
+  const currentIndex = item
+    ? items.findIndex((candidate) => candidate.id === item.id)
+    : -1;
+  const totalCount = items.length;
+  const canNavigate = Boolean(onSelectItem) && currentIndex >= 0 && totalCount > 1;
+  const hasPrev = canNavigate && currentIndex > 0;
+  const hasNext = canNavigate && currentIndex < totalCount - 1;
+
+  const goToRelative = useCallback(
+    (delta: -1 | 1) => {
+      if (!onSelectItem || currentIndex < 0) {
+        return;
+      }
+      const nextIndex = currentIndex + delta;
+      if (nextIndex < 0 || nextIndex >= items.length) {
+        return;
+      }
+      dragX.set(0);
+      setDirection(delta);
+      onSelectItem(items[nextIndex]);
+    },
+    [currentIndex, dragX, items, onSelectItem],
+  );
+
+  // Reset drag offset whenever active item changes or modal closes
+  useEffect(() => {
+    dragX.set(0);
+  }, [item?.id, dragX]);
+
+  // Desktop keyboard navigation (ArrowLeft / ArrowRight)
+  useEffect(() => {
+    if (!item || !canNavigate) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === 'ArrowLeft' && hasPrev) {
+        event.preventDefault();
+        goToRelative(-1);
+      } else if (event.key === 'ArrowRight' && hasNext) {
+        event.preventDefault();
+        goToRelative(1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [item, canNavigate, hasPrev, hasNext, goToRelative]);
+
+  // Axis-locked horizontal touch swipe inside modal body (coexists with vertical scroll & pull-down dismiss)
+  useEffect(() => {
+    const el = swipeZoneRef.current;
+    if (!item || !canNavigate || !el) {
+      return;
+    }
+
+    let tracking = false;
+    let axis: 'undecided' | 'x' | 'y' = 'undecided';
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocityX = 0;
+    let currentDeltaX = 0;
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) {
+        return;
+      }
+      tracking = true;
+      axis = 'undecided';
+      startX = touch.clientX;
+      startY = touch.clientY;
+      lastX = touch.clientX;
+      lastTime = performance.now();
+      velocityX = 0;
+      currentDeltaX = 0;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (!tracking || event.touches.length !== 1) {
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) {
+        return;
+      }
+
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (axis === 'undecided') {
+        if (Math.hypot(dx, dy) < SWIPE_ACTIVATION_PX) {
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          axis = 'x';
+        } else {
+          axis = 'y';
+          tracking = false;
+          return;
+        }
+      }
+
+      if (axis !== 'x') {
+        return;
+      }
+
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+
+      const now = performance.now();
+      const dt = Math.max(1, now - lastTime);
+      velocityX = (touch.clientX - lastX) / dt;
+      lastX = touch.clientX;
+      lastTime = now;
+      currentDeltaX = dx;
+
+      const atBoundary = (dx > 0 && !hasPrev) || (dx < 0 && !hasNext);
+      const visualOffset = atBoundary
+        ? Math.max(-44, Math.min(44, dx * 0.24))
+        : Math.max(-180, Math.min(180, dx));
+
+      dragX.set(prefersReducedMotion ? 0 : visualOffset);
+    };
+
+    const finishSwipe = () => {
+      if (!tracking) {
+        return;
+      }
+      tracking = false;
+
+      if (axis !== 'x') {
+        return;
+      }
+      axis = 'undecided';
+
+      const triggerNext =
+        hasNext &&
+        (currentDeltaX <= -SWIPE_TRIGGER_DISTANCE_PX ||
+          (currentDeltaX <= -SWIPE_FLICK_DISTANCE_PX &&
+            velocityX <= -SWIPE_FLICK_VELOCITY));
+
+      const triggerPrev =
+        hasPrev &&
+        (currentDeltaX >= SWIPE_TRIGGER_DISTANCE_PX ||
+          (currentDeltaX >= SWIPE_FLICK_DISTANCE_PX &&
+            velocityX >= SWIPE_FLICK_VELOCITY));
+
+      if (triggerNext) {
+        goToRelative(1);
+      } else if (triggerPrev) {
+        goToRelative(-1);
+      } else {
+        animate(dragX, 0, {
+          type: 'spring',
+          stiffness: 460,
+          damping: 36,
+        });
+      }
+    };
+
+    el.addEventListener('touchstart', handleTouchStart, { passive: true });
+    el.addEventListener('touchmove', handleTouchMove, { passive: false });
+    el.addEventListener('touchend', finishSwipe, { passive: true });
+    el.addEventListener('touchcancel', finishSwipe, { passive: true });
+
+    return () => {
+      el.removeEventListener('touchstart', handleTouchStart);
+      el.removeEventListener('touchmove', handleTouchMove);
+      el.removeEventListener('touchend', finishSwipe);
+      el.removeEventListener('touchcancel', finishSwipe);
+    };
+  }, [
+    item,
+    canNavigate,
+    hasPrev,
+    hasNext,
+    dragX,
+    goToRelative,
+    prefersReducedMotion,
+  ]);
+
   if (!item) {
     return null;
   }
@@ -165,149 +401,240 @@ export function DishDetailModal({
       subtitle={
         [item.weight, item.tag].filter(Boolean).join(' · ') || undefined
       }
+      scrollResetKey={item.id}
       footer={footerContent}
       onClose={onClose}
     >
-      <div className="space-y-4">
-        {isOutOfStock ? (
-          <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#fca5a5]">
-            Эта позиция временно находится в стоп-листе. Пожалуйста, уточните
-            актуальное наличие или похожую замену у официанта.
-          </div>
-        ) : null}
+      <div ref={swipeZoneRef} className="relative overflow-x-clip">
+        {/* Compact prev / next & counter bar for swipe + desktop arrows */}
+        {canNavigate ? (
+          <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
+            <button
+              type="button"
+              disabled={!hasPrev}
+              onClick={() => goToRelative(-1)}
+              aria-label="Предыдущая позиция"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171b22] text-white/80 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
 
-        {item.image ? (
-          <div
-            className="pointer-events-none select-none overflow-hidden rounded-xl border border-white/[0.08]"
-            aria-hidden="false"
-          >
-            <MenuImage
-              src={item.image}
-              alt={item.name}
-              compact={false}
-              className={`aspect-[5/4] w-full ${isOutOfStock ? 'grayscale-[45%]' : ''}`}
-            />
-          </div>
-        ) : null}
-
-        {item.description ? (
-          <p className="text-sm leading-relaxed text-white/80">
-            {item.description}
-          </p>
-        ) : null}
-
-        {/* КБЖУ block shown only in detail modal */}
-        {item.nutrition ? (
-          <div className="rounded-xl border border-white/[0.08] bg-[#171b22] p-3.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-[#f3e1b9]">
-                Пищевая ценность (на порцию)
+            <div className="min-w-0 text-center">
+              <p className="text-xs font-semibold text-[#f3e1b9] tabular-nums">
+                {currentIndex + 1} / {totalCount}
               </p>
-              <span className="text-[11px] text-white/45">расчётное КБЖУ</span>
+              <p className="truncate text-[11px] text-white/45">
+                Свайпайте влево или вправо
+              </p>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {item.nutrition.kcal}
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/50">ккал</p>
-              </div>
-              <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {item.nutrition.protein} г
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/50">белки</p>
-              </div>
-              <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {item.nutrition.fat} г
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/50">жиры</p>
-              </div>
-              <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                <p className="text-sm font-semibold text-white tabular-nums">
-                  {item.nutrition.carbs} г
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/50">углеводы</p>
-              </div>
-            </div>
+            <button
+              type="button"
+              disabled={!hasNext}
+              onClick={() => goToRelative(1)}
+              aria-label="Следующая позиция"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171b22] text-white/80 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         ) : null}
 
-        {/* Price variants list if applicable */}
-        {hasVariants && item.variants ? (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-white/55">
-              Выберите объём или тариф
-            </p>
-            {item.variants.map((variant) => {
-              const vQty = cart.getVariantQuantity(item.id, variant.label);
-              const vKey = buildCartKey(item.id, variant.label);
-              return (
+        <motion.div style={{ x: dragX }} className="will-change-transform">
+          <AnimatePresence
+            mode="popLayout"
+            initial={false}
+            custom={{ direction, reduced: prefersReducedMotion }}
+          >
+            <motion.div
+              key={item.id}
+              custom={{ direction, reduced: prefersReducedMotion }}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.12 }
+                  : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+              }
+              className="space-y-4"
+            >
+              {isOutOfStock ? (
+                <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#fca5a5]">
+                  Эта позиция временно находится в стоп-листе. Пожалуйста,
+                  уточните актуальное наличие или похожую замену у официанта.
+                </div>
+              ) : null}
+
+              {item.image ? (
                 <div
-                  key={variant.label}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5"
+                  className="pointer-events-none select-none overflow-hidden rounded-xl border border-white/[0.08]"
+                  aria-hidden="false"
                 >
-                  <div>
-                    <p className="text-sm font-medium text-white/90">
-                      {variant.label}
+                  <MenuImage
+                    src={item.image}
+                    alt={item.name}
+                    compact={false}
+                    className={`aspect-[5/4] w-full ${isOutOfStock ? 'grayscale-[45%]' : ''}`}
+                  />
+                </div>
+              ) : null}
+
+              {item.description ? (
+                <p className="text-sm leading-relaxed text-white/80">
+                  {item.description}
+                </p>
+              ) : null}
+
+              {/* КБЖУ block shown in detail modal */}
+              {item.nutrition ? (
+                <div className="rounded-xl border border-white/[0.08] bg-[#171b22] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-[#f3e1b9]">
+                      Пищевая ценность (
+                      {item.variants && item.variants.length > 0
+                        ? `на ${item.variants[0].label}`
+                        : 'на порцию'}
+                      )
                     </p>
-                    <p className="text-xs font-semibold text-[#f3e1b9] tabular-nums">
-                      {variant.price.toLocaleString('ru-RU')} ₽
-                    </p>
+                    <span className="text-[11px] text-white/45">
+                      {item.sectionId === 'bar' ||
+                      item.sectionId === 'beer' ||
+                      item.sectionId === 'tea-coffee'
+                        ? 'КБЖУ'
+                        : 'расчётное КБЖУ'}
+                    </span>
                   </div>
 
-                  {isOutOfStock ? (
-                    <span className="text-xs font-medium text-[#fca5a5]">
-                      Нет в наличии
-                    </span>
-                  ) : isOrderLocked ? (
-                    <button
-                      type="button"
-                      onClick={() => onLockedOrderAttempt?.()}
-                      aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b] text-white/50 transition-colors hover:border-[#c5a059]/45 hover:text-[#c5a059]"
-                    >
-                      <Lock className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : vQty > 0 ? (
-                    <div className="flex items-center rounded-xl border border-[#c5a059]/35 bg-[#1c212b]">
-                      <button
-                        type="button"
-                        onClick={() => cart.decrementKey(vKey)}
-                        aria-label={`Уменьшить ${item.name} ${variant.label}`}
-                        className="flex h-10 w-10 items-center justify-center text-white/80 hover:text-[#f3e1b9]"
-                      >
-                        <Minus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <span className="min-w-[24px] text-center text-sm font-semibold text-white tabular-nums">
-                        {vQty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => cart.addMenuItem(item, variant)}
-                        aria-label={`Добавить ${item.name} ${variant.label}`}
-                        className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] hover:text-white"
-                      >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                  <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
+                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
+                      <p className="text-sm font-semibold text-white tabular-nums">
+                        {item.nutrition.kcal}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/50">ккал</p>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => cart.addMenuItem(item, variant)}
-                      className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-3.5 text-xs font-semibold text-[#111317] transition-opacity hover:opacity-95"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Добавить</span>
-                    </button>
-                  )}
+                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
+                      <p className="text-sm font-semibold text-white tabular-nums">
+                        {item.nutrition.protein} г
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/50">белки</p>
+                    </div>
+                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
+                      <p className="text-sm font-semibold text-white tabular-nums">
+                        {item.nutrition.fat} г
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/50">жиры</p>
+                    </div>
+                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
+                      <p className="text-sm font-semibold text-white tabular-nums">
+                        {item.nutrition.carbs} г
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/50">
+                        углеводы
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        ) : null}
+              ) : null}
+
+              {item.sectionId !== 'hookah' &&
+              item.subCategoryId !== 'snacks-corkage' ? (
+                <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5 text-xs leading-relaxed text-white/70">
+                  <Info
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a059]"
+                    aria-hidden="true"
+                  />
+                  <p>
+                    <span className="font-medium text-[#f3e1b9]">
+                      Аллергены и состав:
+                    </span>{' '}
+                    если у вас есть аллергия или непереносимость отдельных
+                    продуктов, сообщите официанту — по возможности изменим
+                    состав блюда или уберём нежелательный ингредиент.
+                  </p>
+                </div>
+              ) : null}
+
+              {/* Price variants list if applicable */}
+              {hasVariants && item.variants ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-white/55">
+                    Выберите объём или тариф
+                  </p>
+                  {item.variants.map((variant) => {
+                    const vQty = cart.getVariantQuantity(
+                      item.id,
+                      variant.label,
+                    );
+                    const vKey = buildCartKey(item.id, variant.label);
+                    return (
+                      <div
+                        key={variant.label}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-white/90">
+                            {variant.label}
+                          </p>
+                          <p className="text-xs font-semibold text-[#f3e1b9] tabular-nums">
+                            {variant.price.toLocaleString('ru-RU')} ₽
+                          </p>
+                        </div>
+
+                        {isOutOfStock ? (
+                          <span className="text-xs font-medium text-[#fca5a5]">
+                            Нет в наличии
+                          </span>
+                        ) : isOrderLocked ? (
+                          <button
+                            type="button"
+                            onClick={() => onLockedOrderAttempt?.()}
+                            aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b] text-white/50 transition-colors hover:border-[#c5a059]/45 hover:text-[#c5a059]"
+                          >
+                            <Lock className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : vQty > 0 ? (
+                          <div className="flex items-center rounded-xl border border-[#c5a059]/35 bg-[#1c212b]">
+                            <button
+                              type="button"
+                              onClick={() => cart.decrementKey(vKey)}
+                              aria-label={`Уменьшить ${item.name} ${variant.label}`}
+                              className="flex h-10 w-10 items-center justify-center text-white/80 hover:text-[#f3e1b9]"
+                            >
+                              <Minus className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <span className="min-w-[24px] text-center text-sm font-semibold text-white tabular-nums">
+                              {vQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => cart.addMenuItem(item, variant)}
+                              aria-label={`Добавить ${item.name} ${variant.label}`}
+                              className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] hover:text-white"
+                            >
+                              <Plus className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => cart.addMenuItem(item, variant)}
+                            className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-3.5 text-xs font-semibold text-[#111317] transition-opacity hover:opacity-95"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Добавить</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
       </div>
     </SheetModal>
   );

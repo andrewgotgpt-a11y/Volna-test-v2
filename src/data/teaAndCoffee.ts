@@ -1,7 +1,12 @@
 import type { MenuItem, MenuSubCategory } from '../types/menu';
 
 export const TEA_COFFEE_SUBCATEGORIES: readonly MenuSubCategory[] = [
-  { id: 'tc-tea', label: 'Чайная коллекция' },
+  { id: 'tc-tea-black', label: 'Чёрный чай' },
+  { id: 'tc-tea-red', label: 'Красный чай' },
+  { id: 'tc-tea-green', label: 'Зелёный чай' },
+  { id: 'tc-tea-herbal', label: 'Травяной сбор' },
+  { id: 'tc-tea-fruit', label: 'Не чай' },
+  { id: 'tc-tea-chinese', label: 'Китайский чай' },
   { id: 'tc-craft-tea', label: 'Крафтовый чай' },
   { id: 'tc-coffee', label: 'Кофе' },
   { id: 'tc-lemonades', label: 'Лимонады' },
@@ -19,79 +24,284 @@ const LEMONADE_VARIANTS = [
 ] as const;
 
 export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
-  // ЧАЙНАЯ КОЛЛЕКЦИЯ (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
+  // ЧЁРНЫЙ ЧАЙ (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
   {
-    id: 'tea-black',
+    id: 'tea-black-assam',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Чёрный чай',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Ассам',
     weight: '0,5 / 0,8 л',
     price: 300,
+    tag: 'Чёрный чай',
     variants: TEAPOT_VARIANTS,
-    description:
-      'Ассам, Эрл Грэй, Чёрный с чабрецом, Дикая вишня, Мишки Гамми, Земляника со сливками, Брызги шампанского',
   },
   {
-    id: 'tea-red',
+    id: 'tea-black-earl-grey',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Красный чай',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Эрл Грэй',
     weight: '0,5 / 0,8 л',
     price: 300,
+    tag: 'Чёрный чай',
     variants: TEAPOT_VARIANTS,
-    description: 'Нахальный фрукт, Вишнёвый пунш, Цитрусовый коктейль, Каркаде',
   },
   {
-    id: 'tea-green',
+    id: 'tea-black-thyme',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Зелёный чай',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Чёрный с чабрецом',
     weight: '0,5 / 0,8 л',
     price: 300,
+    tag: 'Чёрный чай',
     variants: TEAPOT_VARIANTS,
-    description: 'Сенча, Кактус, Жасмин',
   },
   {
-    id: 'tea-herbal',
+    id: 'tea-black-wild-cherry',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Травяной сбор',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Дикая вишня',
     weight: '0,5 / 0,8 л',
     price: 300,
+    tag: 'Чёрный чай',
     variants: TEAPOT_VARIANTS,
-    description: 'Ромашка-лемонграсс, Заряд витаминов, Антистресс',
   },
   {
-    id: 'tea-fruit-berry',
+    id: 'tea-black-gummy-bears',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Не чай (фруктово-ягодный)',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Мишки Гамми',
     weight: '0,5 / 0,8 л',
     price: 300,
+    tag: 'Чёрный чай',
     variants: TEAPOT_VARIANTS,
-    description: 'Облепиха, Имбирь, Фрукты Стамбула',
   },
   {
-    id: 'tea-chinese',
+    id: 'tea-black-strawberry-cream',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Китайский чай',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Земляника со сливками',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Чёрный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-black-champagne-splash',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-black',
+    subCategoryLabel: 'Чёрный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Брызги шампанского',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Чёрный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+
+  // КРАСНЫЙ ЧАЙ (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
+  {
+    id: 'tea-red-cheeky-fruit',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-red',
+    subCategoryLabel: 'Красный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Нахальный фрукт',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Красный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-red-cherry-punch',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-red',
+    subCategoryLabel: 'Красный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Вишнёвый пунш',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Красный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-red-citrus-cocktail',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-red',
+    subCategoryLabel: 'Красный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Цитрусовый коктейль',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Красный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-red-karkade',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-red',
+    subCategoryLabel: 'Красный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Каркаде',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Красный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+
+  // ЗЕЛЁНЫЙ ЧАЙ (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
+  {
+    id: 'tea-green-sencha',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-green',
+    subCategoryLabel: 'Зелёный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Сенча',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Зелёный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-green-cactus',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-green',
+    subCategoryLabel: 'Зелёный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Кактус',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Зелёный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-green-jasmine',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-green',
+    subCategoryLabel: 'Зелёный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Жасмин',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Зелёный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-green-vitamin-boost',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-green',
+    subCategoryLabel: 'Зелёный чай (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Заряд витаминов',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Зелёный чай',
+    variants: TEAPOT_VARIANTS,
+  },
+
+  // ТРАВЯНОЙ СБОР (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
+  {
+    id: 'tea-herbal-chamomile-lemongrass',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-herbal',
+    subCategoryLabel: 'Травяной сбор (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Ромашка-лемонграсс',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Травяной сбор',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-herbal-antistress',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-herbal',
+    subCategoryLabel: 'Травяной сбор (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Антистресс',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Травяной сбор',
+    variants: TEAPOT_VARIANTS,
+  },
+
+  // НЕ ЧАЙ (ФРУКТОВО-ЯГОДНЫЙ) (чайник 0,5 л — 300 ₽ • 0,8 л — 350 ₽)
+  {
+    id: 'tea-fruit-sea-buckthorn',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-fruit',
+    subCategoryLabel:
+      'Не чай — фруктово-ягодный (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Облепиха',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Фруктово-ягодный',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-fruit-ginger',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-fruit',
+    subCategoryLabel:
+      'Не чай — фруктово-ягодный (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Имбирь',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Фруктово-ягодный',
+    variants: TEAPOT_VARIANTS,
+  },
+  {
+    id: 'tea-fruit-istanbul',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-fruit',
+    subCategoryLabel:
+      'Не чай — фруктово-ягодный (0,5 л — 300 ₽ • 0,8 л — 350 ₽)',
+    name: 'Фрукты Стамбула',
+    weight: '0,5 / 0,8 л',
+    price: 300,
+    tag: 'Фруктово-ягодный',
+    variants: TEAPOT_VARIANTS,
+  },
+
+  // КИТАЙСКИЙ ЧАЙ
+  {
+    id: 'tea-chinese-puer',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-chinese',
+    subCategoryLabel: 'Китайский чай',
+    name: 'Пуэр',
     price: 350,
-    description: 'Пуэр, Те Гуань Инь, Да Хун Пао, Молочный улун',
+    tag: 'Китайский чай',
+  },
+  {
+    id: 'tea-chinese-tie-guan-yin',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-chinese',
+    subCategoryLabel: 'Китайский чай',
+    name: 'Те Гуань Инь',
+    price: 350,
+    tag: 'Китайский чай',
+  },
+  {
+    id: 'tea-chinese-da-hong-pao',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-chinese',
+    subCategoryLabel: 'Китайский чай',
+    name: 'Да Хун Пао',
+    price: 350,
+    tag: 'Китайский чай',
+  },
+  {
+    id: 'tea-chinese-milk-oolong',
+    sectionId: 'tea-coffee',
+    subCategoryId: 'tc-tea-chinese',
+    subCategoryLabel: 'Китайский чай',
+    name: 'Молочный улун',
+    price: 350,
+    tag: 'Китайский чай',
   },
   {
     id: 'tea-gaba',
     sectionId: 'tea-coffee',
-    subCategoryId: 'tc-tea',
-    subCategoryLabel: 'Чайная коллекция',
-    name: 'Китайский чай Габа',
+    subCategoryId: 'tc-tea-chinese',
+    subCategoryLabel: 'Китайский чай',
+    name: 'Китайский чай Молочная Габа',
     price: 450,
+    tag: 'Китайский чай',
   },
 
   // АВТОРСКИЙ КРАФТОВЫЙ ЧАЙ (0,8 Л — 450 ₽)
@@ -104,6 +314,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,8 л',
     price: 450,
     tag: 'Крафтовый чай',
+    nutrition: { kcal: 165, protein: 1, fat: 0, carbs: 40 },
   },
   {
     id: 'craft-tea-sea-buckthorn-pear',
@@ -115,6 +326,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     price: 450,
     tag: 'Крафтовый чай',
     isHit: true,
+    nutrition: { kcal: 190, protein: 1, fat: 2, carbs: 42 },
   },
   {
     id: 'craft-tea-cranberry-orange',
@@ -125,6 +337,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,8 л',
     price: 450,
     tag: 'Крафтовый чай',
+    nutrition: { kcal: 170, protein: 1, fat: 0, carbs: 41 },
   },
   {
     id: 'craft-tea-blueberry-mint',
@@ -135,6 +348,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,8 л',
     price: 450,
     tag: 'Крафтовый чай',
+    nutrition: { kcal: 155, protein: 1, fat: 0, carbs: 38 },
   },
   {
     id: 'craft-tea-cherry-puer',
@@ -145,6 +359,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,8 л',
     price: 450,
     tag: 'Крафтовый чай',
+    nutrition: { kcal: 150, protein: 1, fat: 0, carbs: 36 },
   },
   {
     id: 'craft-tea-puer-raspberry-pomegranate',
@@ -155,6 +370,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,8 л',
     price: 450,
     tag: 'Крафтовый чай',
+    nutrition: { kcal: 160, protein: 1, fat: 0, carbs: 39 },
   },
 
   // КОФЕ (8 позиций)
@@ -166,6 +382,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Эспрессо',
     weight: '40 мл',
     price: 190,
+    nutrition: { kcal: 3, protein: 0, fat: 0, carbs: 1 },
   },
   {
     id: 'coffee-americano',
@@ -175,6 +392,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Американо',
     weight: '180 мл',
     price: 200,
+    nutrition: { kcal: 5, protein: 0, fat: 0, carbs: 1 },
   },
   {
     id: 'coffee-cappuccino',
@@ -185,6 +403,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '200 мл',
     price: 250,
     isHit: true,
+    nutrition: { kcal: 95, protein: 5, fat: 5, carbs: 7 },
   },
   {
     id: 'coffee-latte',
@@ -194,6 +413,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Латте',
     weight: '200 мл',
     price: 250,
+    nutrition: { kcal: 102, protein: 5, fat: 5, carbs: 8 },
   },
   {
     id: 'coffee-ice-latte',
@@ -203,6 +423,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Айс Латте',
     weight: '300 мл',
     price: 250,
+    nutrition: { kcal: 125, protein: 6, fat: 6, carbs: 10 },
   },
   {
     id: 'coffee-espresso-tonic',
@@ -212,6 +433,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Эспрессо-тоник',
     weight: '300 мл',
     price: 300,
+    nutrition: { kcal: 78, protein: 0, fat: 0, carbs: 19 },
   },
   {
     id: 'coffee-bumble',
@@ -221,6 +443,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Бамбл',
     weight: '300 мл',
     price: 350,
+    nutrition: { kcal: 145, protein: 1, fat: 0, carbs: 35 },
   },
   {
     id: 'coffee-syrup',
@@ -230,9 +453,10 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Сироп в ассортименте',
     weight: '20 мл',
     price: 60,
+    nutrition: { kcal: 62, protein: 0, fat: 0, carbs: 16 },
   },
 
-  // ЛИМОНАДЫ (0,3 л: 300 ₽ • 1 л: 800 ₽)
+  // ЛИМОНАДЫ (0,3 л: 300 ₽ • 1 л: 800 ₽; КБЖУ указано на порцию 0,3 л)
   {
     id: 'lemonade-pomegranate-raspberry',
     sectionId: 'tea-coffee',
@@ -242,6 +466,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 115, protein: 0, fat: 0, carbs: 28 },
   },
   {
     id: 'lemonade-lychee-lemongrass',
@@ -252,6 +477,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 105, protein: 0, fat: 0, carbs: 26 },
   },
   {
     id: 'lemonade-blackberry-violet',
@@ -262,6 +488,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 110, protein: 0, fat: 0, carbs: 27 },
   },
   {
     id: 'lemonade-mango-pineapple',
@@ -273,6 +500,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     price: 300,
     isHit: true,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 125, protein: 0, fat: 0, carbs: 31 },
   },
   {
     id: 'lemonade-blueberry-mint',
@@ -283,6 +511,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 108, protein: 0, fat: 0, carbs: 26 },
   },
   {
     id: 'lemonade-kiwi-mint',
@@ -293,6 +522,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 112, protein: 0, fat: 0, carbs: 27 },
   },
   {
     id: 'lemonade-mojito',
@@ -303,9 +533,10 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,3 / 1 л',
     price: 300,
     variants: LEMONADE_VARIANTS,
+    nutrition: { kcal: 96, protein: 0, fat: 0, carbs: 24 },
   },
 
-  // ПРОХЛАДИТЕЛЬНЫЕ НАПИТКИ (5 позиций)
+  // ПРОХЛАДИТЕЛЬНЫЕ И БУТИЛИРОВАННЫЕ НАПИТКИ (5 позиций; официальные данные на порцию/бутылку)
   {
     id: 'soft-bonaqua',
     sectionId: 'tea-coffee',
@@ -315,6 +546,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     weight: '0,5 л',
     price: 150,
     description: 'Газированная / негазированная',
+    nutrition: { kcal: 0, protein: 0, fat: 0, carbs: 0 },
   },
   {
     id: 'soft-dobry',
@@ -324,6 +556,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Лимонад «Добрый»',
     weight: '0,5 л',
     price: 200,
+    nutrition: { kcal: 145, protein: 0, fat: 0, carbs: 36 },
   },
   {
     id: 'soft-cranberry-mors',
@@ -337,6 +570,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
       { label: '0,25 л', price: 100 },
       { label: '1 л', price: 400 },
     ],
+    nutrition: { kcal: 105, protein: 0, fat: 0, carbs: 26 },
   },
   {
     id: 'soft-burn',
@@ -346,6 +580,7 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Энергетик Burn',
     weight: '0,45 л',
     price: 200,
+    nutrition: { kcal: 216, protein: 0, fat: 0, carbs: 52 },
   },
   {
     id: 'soft-adrenaline',
@@ -355,5 +590,6 @@ export const TEA_AND_COFFEE_ITEMS: readonly MenuItem[] = [
     name: 'Энергетик Adrenaline',
     weight: '0,45 л',
     price: 250,
+    nutrition: { kcal: 239, protein: 0, fat: 0, carbs: 57 },
   },
 ] as const;

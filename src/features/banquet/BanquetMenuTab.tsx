@@ -1,5 +1,15 @@
 import { useMemo } from 'react';
-import { Minus, Plus, Search, SearchX, Trash2, Users, X } from 'lucide-react';
+import {
+  Info,
+  Minus,
+  Plus,
+  Search,
+  SearchX,
+  Table2,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import { BANQUET_CATEGORIES, BANQUET_ITEMS } from '../../data/banquetMenu';
 import type { BanquetCategoryId, BanquetItem } from '../../types/banquet';
 import type { BanquetApi } from './useBanquetState';
@@ -10,6 +20,7 @@ interface BanquetMenuTabProps {
   onSearchChange: (value: string) => void;
   activeCategory: BanquetCategoryId;
   onCategoryChange: (categoryId: BanquetCategoryId) => void;
+  onOpenNutritionTable?: () => void;
 }
 
 export function BanquetMenuTab({
@@ -18,6 +29,7 @@ export function BanquetMenuTab({
   onSearchChange,
   activeCategory,
   onCategoryChange,
+  onOpenNutritionTable,
 }: BanquetMenuTabProps) {
   const { state, totals } = banquet;
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -175,22 +187,53 @@ export function BanquetMenuTab({
         ) : null}
       </div>
 
-      {/* Active category heading */}
-      {!normalizedQuery ? (
-        <div className="px-0.5">
-          <h3 className="font-display text-2xl font-bold text-[#f3e1b9] sm:text-3xl">
-            {activeCategoryMeta.title}
-          </h3>
-          <p className="mt-0.5 text-xs text-white/55">
-            {activeCategoryMeta.subtitle} · Быстрая кнопка «×{state.guests}»
-            добавит порции на всех гостей
+      {/* Active category heading + Banquet Nutrition Table trigger */}
+      <div className="flex flex-wrap items-start justify-between gap-3 px-0.5">
+        {!normalizedQuery ? (
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-2xl font-bold text-[#f3e1b9] sm:text-3xl">
+              {activeCategoryMeta.title}
+            </h3>
+            <p className="mt-0.5 text-xs text-white/55">
+              {activeCategoryMeta.subtitle} · Быстрая кнопка «×{state.guests}»
+              добавит порции на всех гостей
+            </p>
+          </div>
+        ) : (
+          <p className="self-center text-xs text-white/60">
+            Найдено в банкетном меню: {visibleItems.length}
           </p>
-        </div>
-      ) : (
-        <p className="px-0.5 text-xs text-white/60">
-          Найдено в банкетном меню: {visibleItems.length}
+        )}
+
+        {onOpenNutritionTable ? (
+          <button
+            type="button"
+            onClick={onOpenNutritionTable}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[#c5a059]/40 bg-[#171b22] px-3.5 text-xs font-semibold whitespace-nowrap text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#1c212b] active:scale-[0.98]"
+          >
+            <Table2
+              className="h-3.5 w-3.5 shrink-0 text-[#c5a059]"
+              aria-hidden="true"
+            />
+            <span>Таблица КБЖУ</span>
+          </button>
+        ) : null}
+      </div>
+
+      {/* Allergen reminder for banquet guests */}
+      <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5 text-xs leading-relaxed text-white/70">
+        <Info
+          className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a059]"
+          aria-hidden="true"
+        />
+        <p>
+          <span className="font-medium text-[#f3e1b9]">
+            Аллергены и пожелания гостей:
+          </span>{' '}
+          сообщите администратору или официанту о непереносимости продуктов —
+          шеф-повар заранее учтёт это и скорректирует состав блюд.
         </p>
-      )}
+      </div>
 
       {/* Items list */}
       {visibleItems.length === 0 ? (
@@ -269,6 +312,14 @@ export function BanquetMenuTab({
                         {item.description ? (
                           <p className="mt-1 text-xs leading-relaxed text-white/60">
                             {item.description}
+                          </p>
+                        ) : null}
+
+                        {item.nutrition ? (
+                          <p className="mt-1.5 text-[11px] text-white/45 tabular-nums">
+                            {item.nutrition.kcal} ккал · Б{' '}
+                            {item.nutrition.protein} · Ж {item.nutrition.fat} ·
+                            У {item.nutrition.carbs}
                           </p>
                         ) : null}
                       </div>

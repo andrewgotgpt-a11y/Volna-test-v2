@@ -99,6 +99,16 @@ export const MenuCard = memo(function MenuCard({
               {item.description}
             </p>
           ) : null}
+
+          {item.nutrition ? (
+            <p className="mt-1 text-[11px] text-white/45 tabular-nums">
+              {item.nutrition.kcal} ккал · Б {item.nutrition.protein} · Ж{' '}
+              {item.nutrition.fat} · У {item.nutrition.carbs}
+              {item.variants && item.variants.length > 0
+                ? ` (${item.variants[0].label})`
+                : ''}
+            </p>
+          ) : null}
         </button>
 
         {/* Bottom bar: price + action */}

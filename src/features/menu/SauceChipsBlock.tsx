@@ -20,7 +20,7 @@ export function SauceChipsBlock({ sauces, cart }: SauceChipsBlockProps) {
             Фирменные соусы на выбор
           </h4>
           <p className="mt-0.5 text-xs text-white/55">
-            Нажмите на соус, чтобы добавить к заказу
+            Порция 40 г · нажмите на соус, чтобы добавить (КБЖУ в таблице)
           </p>
         </div>
         <span className="text-sm font-bold text-[#c5a059] tabular-nums">

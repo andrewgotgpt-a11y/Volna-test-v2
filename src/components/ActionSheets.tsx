@@ -78,7 +78,7 @@ const SHEET_META: Record<
   },
   sections: {
     title: 'Разделы меню',
-    subtitle: 'Все 8 категорий основного меню',
+    subtitle: 'Все 9 категорий основного меню',
   },
   order: {
     title: 'Блокнот заказа',
