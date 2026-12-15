@@ -354,6 +354,10 @@ export default function App() {
         onShareClick={() => void handleShareApp()}
       />
 
+      {vk.vkModule === 'web' && activeMode === 'hall' ? (
+        <VenueHero isDaytimeHookahTariff={schedule.isDaytimeHookahTariff} />
+      ) : null}
+
       <ModeControls
         activeMode={activeMode}
         vkModule={vk.vkModule}
@@ -404,15 +408,7 @@ export default function App() {
 
       <main className="flex-1">
         {activeMode === 'hall' ? (
-          <>
-            {vk.vkModule === 'web' ? (
-              <VenueHero
-                isDaytimeHookahTariff={schedule.isDaytimeHookahTariff}
-                onJumpToMenu={() => handleJumpToSection('kitchen')}
-                onGoToBanquet={handleGoToBanquet}
-              />
-            ) : null}
-            <HallMenuView
+          <HallMenuView
               cart={cart}
               isKitchenOpen={schedule.isKitchenOpen}
               kitchenOpensAtLabel={schedule.kitchenOpensAtLabel}
@@ -427,7 +423,6 @@ export default function App() {
               }
               onKitchenLockedAttempt={handleKitchenLockedAttempt}
             />
-          </>
         ) : (
           <Suspense
             fallback={

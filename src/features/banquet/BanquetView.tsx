@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
-  Maximize2,
   Minus,
   Plus,
   Printer,
@@ -34,6 +31,7 @@ import type { BanquetCategoryId, BanquetFormatId, BanquetTab } from '../../types
 import { BanquetCalendar } from './BanquetCalendar';
 import { BanquetMenuTab } from './BanquetMenuTab';
 import { VenueGalleryLightbox } from './VenueGalleryLightbox';
+import { VenuePhotoCarousel } from './VenuePhotoCarousel';
 import { formatRuDate, type BanquetApi } from './useBanquetState';
 
 interface BanquetViewProps {
@@ -197,16 +195,6 @@ export function BanquetView({
               const isSelected = state.format === option.id;
               const photos = BANQUET_VENUE_GALLERIES[option.id];
               const currentIdx = galleryIndexes[option.id] ?? 0;
-              const activePhoto = photos[currentIdx] ?? photos[0];
-
-              const stepPhoto = (delta: number) => {
-                setGalleryIndexes((prev) => ({
-                  ...prev,
-                  [option.id]:
-                    ((prev[option.id] ?? 0) + delta + photos.length) %
-                    photos.length,
-                }));
-              };
 
               return (
                 <article
@@ -217,88 +205,25 @@ export function BanquetView({
                       : 'border-white/[0.08] bg-[#171b22] hover:border-[#c5a059]/40'
                   }`}
                 >
-                  {/* Real hall photo gallery header */}
-                  {activePhoto ? (
-                    <div
-                      data-theme-lock="dark"
-                      className="relative aspect-[16/10] w-full overflow-hidden bg-[#111317]"
-                    >
-                      <img
-                        src={activePhoto.src}
-                        alt={activePhoto.alt}
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
-                        onClick={() =>
-                          setLightboxState({
-                            format: option.id,
-                            title: option.title,
-                            index: currentIdx,
-                          })
-                        }
-                        className="h-full w-full cursor-pointer object-cover transition-transform duration-300 hover:scale-[1.02]"
-                      />
-
-                      {/* Bottom dark scrim + caption */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0d1015]/92 via-[#0d1015]/50 to-transparent"
-                      />
-
-                      {/* Top right fullscreen button */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightboxState({
-                            format: option.id,
-                            title: option.title,
-                            index: currentIdx,
-                          })
-                        }
-                        aria-label={`Открыть фото крупно: ${option.title}`}
-                        className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-[#111317]/75 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
-                      >
-                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-
-                      {/* Bottom caption + gallery prev/next controls */}
-                      <div className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-2">
-                        <p className="line-clamp-1 text-[11px] font-medium text-[#f5efe4] drop-shadow">
-                          {activePhoto.caption}
-                        </p>
-
-                        {photos.length > 1 ? (
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => stepPhoto(-1)}
-                              aria-label={`Предыдущее фото: ${option.title}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-[#111317]/80 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
-                            >
-                              <ChevronLeft
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <span className="min-w-[34px] text-center text-[11px] font-semibold text-[#f3e1b9] tabular-nums drop-shadow">
-                              {currentIdx + 1}/{photos.length}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => stepPhoto(1)}
-                              aria-label={`Следующее фото: ${option.title}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-[#111317]/80 text-white backdrop-blur-sm transition-colors hover:border-[#c5a059] hover:text-[#f3e1b9]"
-                            >
-                              <ChevronRight
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
+                  {/* Real hall swipeable photo gallery header */}
+                  <VenuePhotoCarousel
+                    title={option.title}
+                    photos={photos}
+                    activeIndex={currentIdx}
+                    onIndexChange={(nextIndex) =>
+                      setGalleryIndexes((prev) => ({
+                        ...prev,
+                        [option.id]: nextIndex,
+                      }))
+                    }
+                    onOpenLightbox={(index) =>
+                      setLightboxState({
+                        format: option.id,
+                        title: option.title,
+                        index,
+                      })
+                    }
+                  />
 
                   {/* Selectable card body */}
                   <button
@@ -737,8 +662,10 @@ export function BanquetView({
             onClick={onOpenLeadModal}
             className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold whitespace-nowrap text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99] sm:text-[15px]"
           >
-            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Забронировать дату и отправить смету</span>
+            <Send className="h-4 w-4 shrink-0 text-[14px]" aria-hidden="true" />
+            <span className="text-[12px] text-left">
+              Забронировать дату и отправить смету
+            </span>
           </button>
 
           <button
@@ -750,7 +677,7 @@ export function BanquetView({
               className="h-4 w-4 shrink-0 text-[#c5a059]"
               aria-hidden="true"
             />
-            <span>Печать / сохранить PDF</span>
+            <span className="text-[12px]">Печать / сохранить PDF</span>
           </button>
         </div>
 

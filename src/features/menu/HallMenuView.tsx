@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowRight, Gift, Info, SearchX, Wifi } from 'lucide-react';
+import { ArrowRight, Gift, SearchX, Wifi } from 'lucide-react';
 import { BANQUET_ITEMS } from '../../data/banquetMenu';
 import { BAR_ITEMS, BEER_ITEMS } from '../../data/bar';
 import {
@@ -529,23 +529,7 @@ export function HallMenuView({
             </button>
           </div>
         ) : (
-          <div>
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5 text-xs leading-relaxed text-white/70">
-              <Info
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a059]"
-                aria-hidden="true"
-              />
-              <p>
-                <span className="font-medium text-[#f3e1b9]">
-                  Аллергены и состав:
-                </span>{' '}
-                если у вас есть аллергия или непереносимость отдельных
-                продуктов, предупредите официанта — мы подскажем состав и по
-                возможности изменим блюдо.
-              </p>
-            </div>
-
-            <div className="divide-y divide-white/[0.06]">
+          <div className="divide-y divide-white/[0.06]">
             {MENU_SECTIONS.map((section) => {
               switch (section.id) {
                 case 'kitchen':
@@ -886,7 +870,6 @@ export function HallMenuView({
                 </div>
               </section>
             ) : null}
-            </div>
           </div>
         )}
       </div>
