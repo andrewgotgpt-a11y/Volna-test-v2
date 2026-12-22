@@ -2549,6 +2549,231 @@ function sendTelegramMessage(chatId, htmlText, replyMarkup) {
 }
 
 /**
+ * Отправка файла (например, PDF-сметы банкета) в Telegram через sendDocument (multipart/form-data).
+ */
+function sendTelegramDocument(chatId, fileBlob, captionHtml) {
+  try {
+    const payload = {
+      chat_id: String(chatId),
+      document: fileBlob,
+      parse_mode: 'HTML'
+    };
+    if (captionHtml) {
+      payload.caption = String(captionHtml).slice(0, 1020);
+    }
+
+    const res = UrlFetchApp.fetch(`https://api.telegram.org/bot${getBotToken()}/sendDocument`, {
+      method: 'post',
+      payload: payload,
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    if (!parsed.ok) {
+      Logger.log('sendDocument error: ' + res.getContentText());
+    }
+    return !!parsed.ok;
+  } catch (err) {
+    Logger.log('sendDocument fetch error: ' + err);
+    return false;
+  }
+}
+
+function escapePdfHtml(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatPdfRub(value) {
+  const num = Math.max(0, Math.round(Number(value) || 0));
+  return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+}
+
+/**
+ * Генерирует аккуратный PDF-документ формата A4 со сметой банкета «Волна Лаундж».
+ * Включает аренду площадки и либо таблицу выбранных блюд, либо выбранный ориентир кухни
+ * (без вставки ИИ-списка блюд, чтобы смета оставалась чистым финансовым документом).
+ */
+function buildBanquetEstimatePdfBlob(params) {
+  const briefId = String(params.briefId || '#BR-0000').trim();
+  const eventName = String(params.eventName || 'Банкет').trim();
+  const eventDateRu = String(params.eventDateRu || 'Не указана').trim();
+  const eventTimeRange = String(params.eventTimeRange || 'Не указано').trim();
+  const guestsCount = String(params.guestsCount || 'Не указано').trim();
+  const decisionMaker = String(params.decisionMaker || 'Не указано').trim();
+  const est = params.estimate || {};
+
+  const formatLabel = String(est.formatLabel || 'Площадка').trim();
+  const hours = Math.max(1, Math.round(Number(est.hours) || 6));
+  const guestsNum = Math.max(1, Math.round(Number(est.guests) || 0));
+  const baseRent = Math.max(0, Math.round(Number(est.baseRent) || 0));
+  const extraHours = Math.max(0, Math.round(Number(est.extraHours) || 0));
+  const extraRent = Math.max(0, Math.round(Number(est.extraRent) || 0));
+  const rentCost = Math.max(0, Math.round(Number(est.rentCost) || 0));
+  const kitchenSummary = String(est.kitchenSummary || 'Кухня').trim();
+  const kitchenCost = Math.max(0, Math.round(Number(est.kitchenCost) || 0));
+  const totalCost = Math.max(0, Math.round(Number(est.totalCost) || (rentCost + kitchenCost)));
+  const perGuestCost = Math.max(
+    0,
+    Math.round(Number(est.perGuestCost) || (guestsNum > 0 ? totalCost / guestsNum : 0))
+  );
+  const prepay = Math.max(0, Math.round(Number(est.prepay) || Math.round(rentCost * 0.5)));
+
+  const items = Array.isArray(est.selectedItems) ? est.selectedItems : [];
+  const selectedItemsText = String(est.selectedItemsText || '').trim();
+
+  let rentDetailsText = `${formatLabel} (${hours} ч)`;
+  if (extraHours > 0 && baseRent > 0) {
+    rentDetailsText = `${formatLabel} — база 6 ч (${formatPdfRub(baseRent)}) + продление ${extraHours} ч (${formatPdfRub(extraRent)})`;
+  }
+
+  let kitchenSectionHtml = '';
+  if (items.length > 0) {
+    const dishRows = items
+      .map(function (item, idx) {
+        const name = escapePdfHtml(item && item.name ? item.name : 'Позиция меню');
+        const weight = escapePdfHtml(item && item.weight ? item.weight : '—');
+        const price = formatPdfRub(item && item.price);
+        const qty = Math.max(1, Math.round(Number(item && item.quantity) || 1));
+        const lineTotal = formatPdfRub(item && item.lineTotal);
+        return (
+          '<tr>' +
+          `<td class="num">${idx + 1}</td>` +
+          `<td>${name}</td>` +
+          `<td class="muted">${weight}</td>` +
+          `<td class="right">${price}</td>` +
+          `<td class="center">${qty}</td>` +
+          `<td class="right bold">${lineTotal}</td>` +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    kitchenSectionHtml =
+      '<h2>2. Банкетное меню (выбранные блюда)</h2>' +
+      '<table>' +
+      '<thead><tr>' +
+      '<th class="num">№</th>' +
+      '<th>Блюдо</th>' +
+      '<th>Выход</th>' +
+      '<th class="right">Цена</th>' +
+      '<th class="center">Кол-во</th>' +
+      '<th class="right">Сумма</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+      dishRows +
+      '<tr class="subtotal-row">' +
+      `<td colspan="5" class="bold">Итого по кухне (${escapePdfHtml(kitchenSummary)})</td>` +
+      `<td class="right bold">${formatPdfRub(kitchenCost)}</td>` +
+      '</tr>' +
+      '</tbody></table>';
+  } else if (selectedItemsText) {
+    const fallbackLines = selectedItemsText
+      .split('\n')
+      .map(function (line) { return line.trim(); })
+      .filter(Boolean);
+    const fallbackRows = fallbackLines
+      .map(function (line, idx) {
+        return `<tr><td class="num">${idx + 1}</td><td>${escapePdfHtml(line.replace(/^\d+\.\s*/, ''))}</td></tr>`;
+      })
+      .join('');
+
+    kitchenSectionHtml =
+      '<h2>2. Банкетное меню (выбранные блюда)</h2>' +
+      '<table>' +
+      '<thead><tr><th class="num">№</th><th>Позиция и стоимость</th></tr></thead>' +
+      '<tbody>' +
+      fallbackRows +
+      `<tr class="subtotal-row"><td colspan="2" class="right bold">Итого по кухне: ${formatPdfRub(kitchenCost)}</td></tr>` +
+      '</tbody></table>';
+  } else {
+    kitchenSectionHtml =
+      '<h2>2. Кухня (ориентир по меню)</h2>' +
+      '<table>' +
+      '<thead><tr><th>Формат кухни</th><th class="right">Сумма</th></tr></thead>' +
+      '<tbody><tr>' +
+      `<td>${escapePdfHtml(kitchenSummary)}${guestsNum > 0 ? ' · расчёт на ' + guestsNum + ' чел.' : ''}</td>` +
+      `<td class="right bold">${formatPdfRub(kitchenCost)}</td>` +
+      '</tr></tbody></table>';
+  }
+
+  const createdStamp = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd.MM.yyyy HH:mm');
+
+  const html =
+    '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
+    '<style>' +
+    '@page { size: A4; margin: 14mm; }' +
+    'body { font-family: "DejaVu Sans", Arial, sans-serif; color: #1a1d24; font-size: 11px; line-height: 1.45; margin: 0; }' +
+    '.header { border-bottom: 2px solid #c5a059; padding-bottom: 10px; margin-bottom: 14px; }' +
+    '.brand { font-size: 18px; font-weight: 700; color: #111317; letter-spacing: 0.4px; }' +
+    '.subbrand { font-size: 10px; color: #5c6370; margin-top: 2px; }' +
+    '.doc-title { font-size: 14px; font-weight: 700; color: #8c6b2a; margin-top: 8px; }' +
+    '.meta-grid { width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #faf8f3; border: 1px solid #e7decb; }' +
+    '.meta-grid td { padding: 6px 9px; border: 1px solid #e7decb; vertical-align: top; }' +
+    '.meta-label { color: #6c727f; font-size: 9.5px; display: block; text-transform: uppercase; }' +
+    '.meta-val { font-size: 11px; font-weight: 700; color: #111317; }' +
+    'h2 { font-size: 12px; font-weight: 700; color: #111317; margin: 14px 0 6px; padding-left: 7px; border-left: 3px solid #c5a059; }' +
+    'table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }' +
+    'th { background: #1c212b; color: #f3e1b9; font-weight: 700; text-align: left; padding: 6px 8px; font-size: 10px; border: 1px solid #1c212b; }' +
+    'td { padding: 6px 8px; border: 1px solid #dcdfe6; vertical-align: top; }' +
+    '.num { width: 28px; text-align: center; color: #6c727f; }' +
+    '.center { text-align: center; }' +
+    '.right { text-align: right; white-space: nowrap; }' +
+    '.bold { font-weight: 700; }' +
+    '.muted { color: #5c6370; font-size: 10px; }' +
+    '.subtotal-row td { background: #f5f2eb; }' +
+    '.totals-box { margin-top: 12px; border: 1.5px solid #c5a059; background: #fcfaf4; padding: 10px 12px; }' +
+    '.totals-table { width: 100%; border-collapse: collapse; margin: 0; }' +
+    '.totals-table td { border: none; padding: 3px 0; }' +
+    '.grand-total { font-size: 14px; font-weight: 700; color: #111317; border-top: 1px solid #e0d3b6; padding-top: 6px !important; }' +
+    '.prepay-row { font-size: 11.5px; font-weight: 700; color: #8c6b2a; }' +
+    '.notes { margin-top: 14px; padding-top: 8px; border-top: 1px solid #e2e5ec; font-size: 9.5px; color: #5c6370; }' +
+    '</style></head><body>' +
+    '<div class="header">' +
+    '<div class="brand">ВОЛНА ЛАУНДЖ (18+)</div>' +
+    '<div class="subbrand">г. Череповец, ул. Социалистическая, 33 · волна-лаундж.рф</div>' +
+    `<div class="doc-title">Предварительная смета банкета ${escapePdfHtml(briefId)}</div>` +
+    '</div>' +
+    '<table class="meta-grid"><tbody>' +
+    '<tr>' +
+    `<td><span class="meta-label">Мероприятие</span><span class="meta-val">${escapePdfHtml(eventName)}</span></td>` +
+    `<td><span class="meta-label">Дата и время банкета</span><span class="meta-val">${escapePdfHtml(eventDateRu)} · ${escapePdfHtml(eventTimeRange)}</span></td>` +
+    '</tr><tr>' +
+    `<td><span class="meta-label">Гости и формат</span><span class="meta-val">${escapePdfHtml(guestsCount)} · ${escapePdfHtml(formatLabel)}</span></td>` +
+    `<td><span class="meta-label">Ответственное лицо (ЛПР)</span><span class="meta-val">${escapePdfHtml(decisionMaker)}</span></td>` +
+    '</tr></tbody></table>' +
+    '<h2>1. Аренда площадки</h2>' +
+    '<table><thead><tr><th>Услуга</th><th class="right">Стоимость</th></tr></thead><tbody>' +
+    `<tr><td>${escapePdfHtml(rentDetailsText)}</td><td class="right bold">${formatPdfRub(rentCost)}</td></tr>` +
+    '</tbody></table>' +
+    kitchenSectionHtml +
+    '<div class="totals-box"><table class="totals-table"><tbody>' +
+    `<tr><td>Аренда площадки:</td><td class="right">${formatPdfRub(rentCost)}</td></tr>` +
+    `<tr><td>Кухня:</td><td class="right">${formatPdfRub(kitchenCost)}</td></tr>` +
+    `<tr><td class="grand-total">ИТОГО ПО СМЕТЕ:</td><td class="right grand-total">${formatPdfRub(totalCost)}</td></tr>` +
+    (perGuestCost > 0
+      ? `<tr><td class="muted">Ориентир на 1 гостя:</td><td class="right muted">${formatPdfRub(perGuestCost)} / чел.</td></tr>`
+      : '') +
+    `<tr><td class="prepay-row">Предоплата 50% от аренды для фиксации даты:</td><td class="right prepay-row">${formatPdfRub(prepay)}</td></tr>` +
+    '</tbody></table></div>' +
+    '<div class="notes">' +
+    '<strong>Условия площадки:</strong> вход строго 18+. Пробковый сбор при своём алкоголе: вино/игристое до 20% — 400 ₽/бут., крепкий алкоголь от 20% — 500 ₽/бут. На безалкогольные напитки и пиво пробкового сбора нет. Смета предварительная и уточняется с управляющим.<br>' +
+    `Сформировано автоматически ${escapePdfHtml(createdStamp)} МСК.` +
+    '</div>' +
+    '</body></html>';
+
+  const safeId = briefId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeDate = eventDateRu.replace(/[^0-9.-]/g, '').replace(/\./g, '-');
+  const baseFileName = `Смета_Волна_${safeId || 'BR'}${safeDate ? '_' + safeDate : ''}`;
+
+  const htmlBlob = Utilities.newBlob(html, 'text/html', baseFileName + '.html');
+  return htmlBlob.getAs('application/pdf').setName(baseFileName + '.pdf');
+}
+
+/**
  * Отправка длинных смет с безопасной разбивкой под лимит Telegram (4096 символов)
  * и прикреплением клавиатуры управления к последнему сообщению.
  */
@@ -3467,35 +3692,46 @@ function handleWebsiteEventBrief(data) {
 
   // Предварительная смета из калькулятора (единая воронка: Калькулятор → Опросник → Бронь)
   const est = data.estimate && typeof data.estimate === 'object' ? data.estimate : null;
+  const hasEstimateData = !!(est && (Number(est.totalCost) > 0 || Number(est.rentCost) > 0));
   let estimatePlainBlock = '';
   let estimateHtmlBlock = '';
-  if (est && (Number(est.totalCost) > 0 || Number(est.rentCost) > 0)) {
-    const fmtNum = (val) => Number(val || 0).toLocaleString('ru-RU');
+  let estimateCaptionHtml = '';
+
+  if (hasEstimateData) {
     const formatLabel = String(est.formatLabel || 'Площадка').trim();
     const hours = Number(est.hours || 6);
-    const rentCost = fmtNum(est.rentCost);
+    const rentCost = formatPdfRub(est.rentCost);
     const kitchenSummary = String(est.kitchenSummary || 'Кухня').trim();
-    const kitchenCost = fmtNum(est.kitchenCost);
-    const totalCost = fmtNum(est.totalCost);
-    const prepay = fmtNum(est.prepay);
+    const kitchenCost = formatPdfRub(est.kitchenCost);
+    const totalCost = formatPdfRub(est.totalCost);
+    const prepay = formatPdfRub(est.prepay);
     const selectedItemsText = String(est.selectedItemsText || '').trim();
 
     estimatePlainBlock =
       '\n\nПРЕДВАРИТЕЛЬНАЯ СМЕТА ИЗ КАЛЬКУЛЯТОРА:\n' +
-      `Площадка: ${formatLabel} (${hours} ч) — аренда ${rentCost} ₽\n` +
-      `Кухня (${kitchenSummary}): ${kitchenCost} ₽\n` +
-      `Итого по смете: ${totalCost} ₽ · Предоплата 50% аренды: ${prepay} ₽` +
+      `Площадка: ${formatLabel} (${hours} ч) — аренда ${rentCost}\n` +
+      `Кухня (${kitchenSummary}): ${kitchenCost}\n` +
+      `Итого по смете: ${totalCost} · Предоплата 50% аренды: ${prepay}` +
       (selectedItemsText ? '\nВыбранные блюда:\n' + selectedItemsText.slice(0, 1200) : '');
 
     estimateHtmlBlock =
       '💰 <b>СМЕТА ИЗ КАЛЬКУЛЯТОРА</b>\n' +
-      `• Площадка: ${escapeTgHtml(formatLabel)} (${hours} ч) — <b>${rentCost} ₽</b>\n` +
-      `• Кухня (${escapeTgHtml(kitchenSummary)}): <b>${kitchenCost} ₽</b>\n` +
-      `• <b>Итого: ${totalCost} ₽</b> · Предоплата 50% аренды: <b>${prepay} ₽</b>\n` +
+      `• Площадка: ${escapeTgHtml(formatLabel)} (${hours} ч) — <b>${rentCost}</b>\n` +
+      `• Кухня (${escapeTgHtml(kitchenSummary)}): <b>${kitchenCost}</b>\n` +
+      `• <b>Итого: ${totalCost}</b> · Предоплата 50% аренды: <b>${prepay}</b>\n` +
       (selectedItemsText
         ? `\n🍽 <i>Выбранные блюда:</i>\n${escapeTgHtml(selectedItemsText.slice(0, 900))}\n`
         : '') +
       '\n';
+
+    estimateCaptionHtml = [
+      `📄 <b>Смета банкета ${escapeTgHtml(briefId)}</b>`,
+      `📅 Дата банкета: <b>${escapeTgHtml(eventDateRu)}</b> (${escapeTgHtml(rowValues[BRIEF_COL.TIME_RANGE - 1])})`,
+      `🎉 ${escapeTgHtml(eventName)} · ${escapeTgHtml(rowValues[BRIEF_COL.GUESTS - 1])}`,
+      `🏛 ${escapeTgHtml(formatLabel)} (${hours} ч): <b>${rentCost}</b>`,
+      `🍽 Кухня (${escapeTgHtml(kitchenSummary)}): <b>${kitchenCost}</b>`,
+      `💰 <b>Итого: ${totalCost}</b> · Предоплата 50% аренды: <b>${prepay}</b>`,
+    ].join('\n');
   }
 
   const rawPromptText =
@@ -3507,40 +3743,71 @@ function handleWebsiteEventBrief(data) {
       : '');
   const aiResult = generateEventBriefWithGemini(rawPromptText);
 
-  let fullPlanHtml = '';
+  let briefBodyHtml = '';
   let teamBriefHtml = '';
 
   if (aiResult.ok && aiResult.html) {
-    fullPlanHtml = estimateHtmlBlock + aiResult.html;
+    briefBodyHtml = aiResult.html;
     if (siteAiPlanSummary) {
-      fullPlanHtml +=
+      briefBodyHtml +=
         '\n\n🍽 <b>РЕКОМЕНДАЦИИ МЕНЮ ДЛЯ ЗАКАЗЧИКА (с сайта)</b>\n' +
         escapeTgHtml(siteAiPlanSummary.slice(0, 1800));
     }
     teamBriefHtml = extractTeamBriefFromAiHtml(aiResult.html, rowValues);
   } else {
-    fullPlanHtml = estimateHtmlBlock + buildFallbackManagerCardHtml(rowValues, aiResult.error);
+    briefBodyHtml = buildFallbackManagerCardHtml(rowValues, aiResult.error);
     if (siteAiPlanSummary) {
-      fullPlanHtml +=
+      briefBodyHtml +=
         '\n\n🍽 <b>РЕКОМЕНДАЦИИ МЕНЮ И ТАЙМИНГА (Gemini с сайта)</b>\n' +
         escapeTgHtml(siteAiPlanSummary.slice(0, 2200));
     }
     teamBriefHtml = buildFallbackTeamBriefHtml(rowValues);
   }
 
-  sheet.getRange(rowNum, BRIEF_COL.AI_FULL_PLAN).setValue(fullPlanHtml);
+  const fullStoredPlanHtml = estimateHtmlBlock + briefBodyHtml;
+  sheet.getRange(rowNum, BRIEF_COL.AI_FULL_PLAN).setValue(fullStoredPlanHtml);
   sheet.getRange(rowNum, BRIEF_COL.TEAM_BRIEF).setValue(teamBriefHtml);
 
   const chatId = CONFIG.TG_CHAT_ID_BANQUETS;
   if (!chatId) return;
 
-  const headerLine =
-    `🎉 <b>Новое бронирование + анкета ${escapeTgHtml(briefId)}</b>\n` +
-    `<i>${escapeTgHtml(eventName)} · ${escapeTgHtml(eventDateRu)} · ${escapeTgHtml(sourceLabel)}</i>\n\n`;
+  // === СООБЩЕНИЕ №1: PDF-документ со сметой (блюда или ориентир кухни — без ИИ-списка) ===
+  let pdfSent = false;
+  if (hasEstimateData) {
+    try {
+      const pdfBlob = buildBanquetEstimatePdfBlob({
+        briefId: briefId,
+        eventName: eventName,
+        eventDateRu: eventDateRu,
+        eventTimeRange: rowValues[BRIEF_COL.TIME_RANGE - 1],
+        guestsCount: rowValues[BRIEF_COL.GUESTS - 1],
+        decisionMaker: rowValues[BRIEF_COL.LPR - 1],
+        estimate: est
+      });
+      pdfSent = sendTelegramDocument(chatId, pdfBlob, estimateCaptionHtml);
+    } catch (pdfErr) {
+      Logger.log('buildBanquetEstimatePdfBlob error: ' + pdfErr);
+      pdfSent = false;
+    }
+  }
+
+  // === СООБЩЕНИЕ №2: Отдельное сообщение с анкетой и датой банкета + кнопки управления ===
+  const briefHeaderLines = [
+    `📝 <b>Анкета банкета ${escapeTgHtml(briefId)}</b>`,
+    `📅 <b>Дата банкета: ${escapeTgHtml(eventDateRu)}</b> · ${escapeTgHtml(rowValues[BRIEF_COL.TIME_RANGE - 1])}`,
+    `🎉 ${escapeTgHtml(eventName)} · ${escapeTgHtml(rowValues[BRIEF_COL.GUESTS - 1])}`,
+    `👤 ЛПР: ${escapeTgHtml(rowValues[BRIEF_COL.LPR - 1])}`,
+    pdfSent
+      ? `<i>Источник: ${escapeTgHtml(sourceLabel)} · PDF-смета отправлена документом выше 👆</i>`
+      : `<i>Источник: ${escapeTgHtml(sourceLabel)}</i>`,
+  ];
+
+  // Если PDF не удалось сформировать — прикрепляем текстовую смету в резервном режиме
+  const message2Body = (pdfSent ? '' : estimateHtmlBlock) + briefBodyHtml;
 
   sendLongTelegramHtml(
     chatId,
-    headerLine + fullPlanHtml,
+    briefHeaderLines.join('\n') + '\n\n' + message2Body,
     buildEventBriefKeyboard(rowNum, rowValues)
   );
 }

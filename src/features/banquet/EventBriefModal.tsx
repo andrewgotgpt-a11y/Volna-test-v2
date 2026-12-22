@@ -254,12 +254,23 @@ export function EventBriefModal({
           ? `Собранное меню (${totals.customItemsCount} порц.)`
           : 'Меню уточним с менеджером (0 ₽)';
 
-    const selectedItemsText =
+    const selectedItems =
       state.kitchenMode === 'custom' && totals.selectedLines.length > 0
-        ? totals.selectedLines
+        ? totals.selectedLines.map((line) => ({
+            name: line.item.name,
+            weight: line.item.weight || '',
+            price: line.item.price,
+            quantity: line.quantity,
+            lineTotal: line.lineTotal,
+          }))
+        : [];
+
+    const selectedItemsText =
+      selectedItems.length > 0
+        ? selectedItems
             .map(
               (line, idx) =>
-                `${idx + 1}. ${line.item.name} × ${line.quantity} — ${line.lineTotal.toLocaleString('ru-RU')} ₽`,
+                `${idx + 1}. ${line.name} × ${line.quantity} — ${line.lineTotal.toLocaleString('ru-RU')} ₽`,
             )
             .join('\n')
         : '';
@@ -268,6 +279,9 @@ export function EventBriefModal({
       formatLabel: formatMeta.title,
       hours: state.hours,
       guests: state.guests,
+      baseRent: totals.baseRent,
+      extraHours: totals.extraHours,
+      extraRent: totals.extraRent,
       rentCost: totals.totalRent,
       kitchenMode: state.kitchenMode,
       kitchenSummary,
@@ -276,6 +290,7 @@ export function EventBriefModal({
       perGuestCost: totals.perGuestCost,
       prepay: totals.prepay,
       customItemsCount: totals.customItemsCount,
+      selectedItems,
       selectedItemsText,
       estimateText: banquet.formatEstimateText('#BR-DRAFT'),
     };

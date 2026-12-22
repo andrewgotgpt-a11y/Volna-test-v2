@@ -134,10 +134,21 @@ export interface EventBriefFormState {
   consent152fz: boolean;
 }
 
+export interface EventBriefEstimateDishLine {
+  name: string;
+  weight?: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+}
+
 export interface EventBriefEstimateSummary {
   formatLabel: string;
   hours: number;
   guests: number;
+  baseRent: number;
+  extraHours: number;
+  extraRent: number;
   rentCost: number;
   kitchenMode: 'preset' | 'custom';
   kitchenSummary: string;
@@ -146,6 +157,7 @@ export interface EventBriefEstimateSummary {
   perGuestCost: number;
   prepay: number;
   customItemsCount: number;
+  selectedItems: EventBriefEstimateDishLine[];
   selectedItemsText: string;
   estimateText: string;
 }
