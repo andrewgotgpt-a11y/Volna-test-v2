@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-lounge-bg: #111317;
-  --color-lounge-glow: #182942;
+  --color-lounge-glow: #1b2f4d;
   --color-lounge-surface: #171b22;
   --color-lounge-elevated: #1c212b;
   --color-lounge-gold: #c5a059;
@@ -14,10 +15,113 @@
   --color-lounge-closed: #f87171;
 }
 
+/* ============================================================================
+   SEMANTIC DESIGN TOKENS — CLASSIC VOLNA LOUNGE (DARK DEFAULT & WARM DAYLIGHT)
+   ============================================================================ */
+:root {
+  /* Surfaces */
+  --bg-canvas: #111317;
+  --bg-canvas-frosted: rgba(17, 19, 23, 0.90);
+  --bg-surface: #171b22;
+  --bg-elevated: #1c212b;
+  --bg-sheet: #171b22;
+  --bg-subtle: rgba(255, 255, 255, 0.045);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --bg-accent-soft: rgba(197, 160, 89, 0.13);
+  --bg-accent-panel: rgba(27, 47, 77, 0.55);
+  --bg-backdrop: rgba(8, 10, 14, 0.72);
+
+  /* Ink / Typography */
+  --ink-primary: #f5f2eb;
+  --ink-secondary: rgba(245, 242, 235, 0.74);
+  --ink-muted: rgba(245, 242, 235, 0.54);
+  --ink-subtle: rgba(245, 242, 235, 0.36);
+  --ink-on-gold: #111317;
+
+  /* Accent & Semantics */
+  --accent-gold: #c5a059;
+  --accent-gold-strong: #f3e1b9;
+  --accent-bronze: #9a7432;
+  --status-open: #34d399;
+  --status-open-soft: rgba(52, 211, 153, 0.12);
+  --status-closed: #f87171;
+  --status-closed-soft: rgba(248, 113, 113, 0.12);
+
+  /* Borders & Shadows */
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-accent: rgba(197, 160, 89, 0.38);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  /* Unified Z-Index Architecture */
+  --z-sticky: 30;
+  --z-dock: 40;
+  --z-banner: 45;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-theme-veil: 100;
+  --z-lightbox: 120;
+  --z-waiter: 130;
+}
+
+html[data-theme="light"] {
+  /* Warm Ivory & Antique Brass Daylight */
+  --bg-canvas: #f7f4ee;
+  --bg-canvas-frosted: rgba(247, 244, 238, 0.92);
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1ebe0;
+  --bg-sheet: #fcfaf6;
+  --bg-subtle: rgba(24, 28, 36, 0.045);
+  --bg-hover: rgba(24, 28, 36, 0.075);
+  --bg-accent-soft: rgba(150, 109, 34, 0.11);
+  --bg-accent-panel: rgba(200, 162, 90, 0.14);
+  --bg-backdrop: rgba(18, 22, 30, 0.45);
+
+  --ink-primary: #181c24;
+  --ink-secondary: #434b5c;
+  --ink-muted: #677084;
+  --ink-subtle: #8b94a6;
+  --ink-on-gold: #12151c;
+
+  --accent-gold: #966d22;
+  --accent-gold-strong: #734f11;
+  --accent-bronze: #7d5a1c;
+  --status-open: #059669;
+  --status-open-soft: rgba(5, 150, 105, 0.10);
+  --status-closed: #dc2626;
+  --status-closed-soft: rgba(220, 38, 38, 0.10);
+
+  --border-subtle: rgba(24, 28, 36, 0.10);
+  --border-strong: rgba(24, 28, 36, 0.18);
+  --border-accent: rgba(150, 109, 34, 0.44);
+  --shadow-card: 0 1px 3px rgba(24, 28, 36, 0.05);
+  --shadow-float: 0 12px 28px rgba(24, 28, 36, 0.12);
+}
+
+/* Scoped dark surface lock for photography lightboxes, hero scrims, and game arena */
+[data-theme-lock="dark"] {
+  --bg-canvas: #111317;
+  --bg-surface: #171b22;
+  --bg-elevated: #1c212b;
+  --bg-sheet: #171b22;
+  --bg-subtle: rgba(255, 255, 255, 0.06);
+  --bg-hover: rgba(255, 255, 255, 0.10);
+  --bg-accent-soft: rgba(197, 160, 89, 0.16);
+  --ink-primary: #f5f2eb;
+  --ink-secondary: rgba(245, 242, 235, 0.78);
+  --ink-muted: rgba(245, 242, 235, 0.56);
+  --accent-gold: #c5a059;
+  --accent-gold-strong: #f3e1b9;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-accent: rgba(197, 160, 89, 0.42);
+  color: var(--ink-primary);
+}
+
 @layer base {
   html {
-    background-color: #111317;
-    color: #f3f4f6;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -28,28 +132,45 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: #111317;
+    background-color: var(--bg-canvas);
     background-image: radial-gradient(
       ellipse 85% 420px at 50% -110px,
-      #182942 0%,
-      rgba(24, 41, 66, 0.35) 45%,
-      #111317 100%
+      rgba(24, 41, 66, 0.65) 0%,
+      rgba(24, 41, 66, 0.22) 45%,
+      transparent 100%
     );
     background-repeat: no-repeat;
-    color: #f3f4f6;
+    color: var(--ink-primary);
     overflow-x: clip;
   }
 
-  /* Prevent iOS Safari auto-zoom on form controls */
-  input,
-  select,
-  textarea {
-    font-size: max(16px, 1rem);
+  html[data-theme="light"] body {
+    background-image: radial-gradient(
+      ellipse 85% 400px at 50% -120px,
+      rgba(200, 162, 90, 0.20) 0%,
+      rgba(247, 244, 238, 0.55) 48%,
+      transparent 100%
+    );
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid #c5a059;
+    outline: 2px solid var(--accent-gold);
     outline-offset: 2px;
+  }
+}
+
+/* Guarantee 16px minimum on touch devices so iOS Safari never auto-zooms form inputs */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
@@ -58,17 +179,23 @@
 }
 
 .lounge-surface {
-  background-color: #171b22;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
 }
 
 .lounge-surface-elevated {
-  background-color: #1c212b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
 }
 
-.lounge-gold-border {
-  border-color: rgba(197, 160, 89, 0.35);
+.lounge-gold-cta {
+  background-image: linear-gradient(180deg, #d1ac63 0%, #a57d34 100%);
+  color: var(--ink-on-gold);
+}
+
+.lounge-gold-cta:hover {
+  filter: brightness(1.06);
 }
 
 .pb-safe {
@@ -81,7 +208,7 @@
 
 .dock-clearance {
   padding-bottom: calc(
-    5.5rem + max(env(safe-area-inset-bottom, 0px), var(--vk-safe-bottom, 0px))
+    5.25rem + max(env(safe-area-inset-bottom, 0px), var(--vk-safe-bottom, 0px))
   );
 }
 
@@ -94,11 +221,25 @@
   display: none;
 }
 
+/* Official logo swap for daylight mode */
+html[data-theme="light"] .wave-logo-badge {
+  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #f6f0e3 75%, #ebe2cf 100%) !important;
+  box-shadow: 0 2px 10px rgba(138, 102, 37, 0.16), inset 0 0 0 1px rgba(154, 116, 50, 0.22);
+}
+
+html[data-theme="light"] .wave-logo-dark {
+  display: none;
+}
+
+html[data-theme="light"] .wave-logo-light {
+  display: block;
+}
+
 /* Smooth GPU-composited sheet entrance */
 @keyframes sheet-panel-in {
   from {
     opacity: 0.72;
-    transform: translate3d(0, 28px, 0);
+    transform: translate3d(0, 26px, 0);
   }
   to {
     opacity: 1;
@@ -116,15 +257,14 @@
 }
 
 .sheet-panel-enter {
-  animation: sheet-panel-in 210ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: sheet-panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .sheet-backdrop-enter {
-  animation: sheet-backdrop-in 180ms ease-out backwards;
+  animation: sheet-backdrop-in 170ms ease-out backwards;
 }
 
-/* Smooth GPU-composited frosted matte veil for dark/light theme transition
-   (fixed blur radius + opacity-only animation = silky 60fps on mobile with minimal GPU load) */
+/* Smooth GPU-composited frosted matte veil for dark/light theme transition */
 @keyframes theme-veil-in {
   from {
     opacity: 0;
@@ -144,22 +284,19 @@
 }
 
 .theme-veil-entering {
-  animation: theme-veil-in 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: theme-veil-in 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .theme-veil-exiting {
-  animation: theme-veil-out 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: theme-veil-out 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Temporarily freeze all child CSS transitions during the 1-frame theme swap behind the veil
-   so every surface and text color changes strictly simultaneously */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
 
-/* Keep native layout geometry for exact anchor scrolling and ScrollSpy sync */
 .menu-section-opt {
   contain: layout style;
 }
@@ -182,223 +319,6 @@ html.theme-switching *::after {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ============================================================================
-   СВЕТЛАЯ ДНЕВНАЯ ТЕМА («ВОЛНА ЛАУНДЖ» — тёплый шампань и античное золото)
-   Автоматически активна в световой день г. Череповца, переключается вручную.
-   ============================================================================ */
-
-html[data-theme="light"] {
-  background-color: #f5f1e8;
-  color: #181d27;
-}
-
-html[data-theme="light"] body {
-  background-color: #f5f1e8;
-  background-image: radial-gradient(
-    ellipse 85% 420px at 50% -110px,
-    rgba(197, 160, 89, 0.24) 0%,
-    rgba(245, 241, 232, 0.65) 48%,
-    #f5f1e8 100%
-  );
-  color: #181d27;
-}
-
-/* Official logo swap for light mode */
-html[data-theme="light"] .wave-logo-badge {
-  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #f6f0e3 75%, #ebe2cf 100%) !important;
-  box-shadow: 0 2px 10px rgba(138, 102, 37, 0.16), inset 0 0 0 1px rgba(154, 116, 50, 0.22);
-}
-
-html[data-theme="light"] .wave-logo-dark {
-  display: none;
-}
-
-html[data-theme="light"] .wave-logo-light {
-  display: block;
-}
-
-/* Frosted ivory headers, sticky bars, footer, mobile dock */
-html[data-theme="light"] :is([class^="bg-[#111317]"], [class*=" bg-[#111317]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(248, 244, 236, 0.92);
-}
-
-/* Primary ivory cards & containers */
-html[data-theme="light"] :is([class^="bg-[#171b22]"], [class*=" bg-[#171b22]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(24, 29, 39, 0.04);
-}
-
-/* Elevated surfaces, sheets, active tabs */
-html[data-theme="light"] :is([class^="bg-[#1c212b]"], [class*=" bg-[#1c212b]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #f3ede1;
-}
-
-/* Modal sheets should be bright clean ivory */
-html[data-theme="light"] [role="dialog"]:not([data-theme-lock="dark"]) > :is([class^="bg-[#1c212b]"], [class*=" bg-[#1c212b]"]) {
-  background-color: #fcfaf6;
-}
-
-html[data-theme="light"] :is([class^="bg-[#141820]"], [class*=" bg-[#141820]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #ede6d8;
-}
-
-html[data-theme="light"] :is([class^="bg-[#10141c]"], [class*=" bg-[#10141c]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #ede6d8;
-}
-
-/* Deep-navy promo/banquet accent blocks -> warm champagne gold */
-html[data-theme="light"] :is([class^="bg-[#182942]"], [class*=" bg-[#182942]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(197, 160, 89, 0.14);
-}
-
-html[data-theme="light"] :is([class^="from-[#1d"], [class*=" from-[#1d"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-image: linear-gradient(135deg, #f9f3e6 0%, #efe4cc 100%);
-}
-
-/* Subtle dark overlays on modal backdrops */
-html[data-theme="light"] :is([class^="bg-black/"], [class*=" bg-black/"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(20, 24, 34, 0.45);
-}
-
-/* Light translucent surface chips */
-html[data-theme="light"] :is([class^="bg-white/"], [class*=" bg-white/"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(24, 29, 39, 0.06);
-}
-
-/* Borders & Dividers */
-html[data-theme="light"] :is([class^="border-white/"], [class*=" border-white/"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  border-color: rgba(24, 29, 39, 0.11);
-}
-
-html[data-theme="light"] :is([class^="divide-white/"], [class*=" divide-white/"]) > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(24, 29, 39, 0.09);
-}
-
-html[data-theme="light"] :is([class^="border-[#c5a059]"], [class*=" border-[#c5a059]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  border-color: rgba(154, 116, 50, 0.48);
-}
-
-/* Ink & Typography hierarchy */
-html[data-theme="light"] :is(
-  [class~="text-white"],
-  [class^="text-white/9"],
-  [class*=" text-white/9"],
-  [class^="text-white/8"],
-  [class*=" text-white/8"]
-):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #181d27;
-}
-
-html[data-theme="light"] :is(
-  [class^="text-white/7"],
-  [class*=" text-white/7"],
-  [class^="text-white/6"],
-  [class*=" text-white/6"]
-):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #424a59;
-}
-
-html[data-theme="light"] :is(
-  [class^="text-white/5"],
-  [class*=" text-white/5"],
-  [class^="text-white/4"],
-  [class*=" text-white/4"],
-  [class^="text-white/3"],
-  [class*=" text-white/3"],
-  [class^="text-white/2"],
-  [class*=" text-white/2"]
-):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #677082;
-}
-
-/* Gold display headings & prices -> deep antique gold for AAA legibility */
-html[data-theme="light"] :is([class^="text-[#f3e1b9]"], [class*=" text-[#f3e1b9]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #7d5918;
-}
-
-html[data-theme="light"] :is([class^="text-[#c5a059]"], [class*=" text-[#c5a059]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #9a6f20;
-}
-
-/* Open / Closed statuses -> crisp emerald & crimson on ivory */
-html[data-theme="light"] :is([class^="text-[#34d399]"], [class*=" text-[#34d399]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #059669;
-}
-
-html[data-theme="light"] :is([class^="text-[#f87171]"], [class*=" text-[#f87171]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #dc2626;
-}
-
-html[data-theme="light"] :is([class^="text-[#fca5a5]"], [class*=" text-[#fca5a5]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #b91c1c;
-}
-
-html[data-theme="light"] :is([class^="text-[#fca5a5]"], [class*=" text-[#fca5a5]"]):not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #b91c1c;
-}
-
-/* Inputs & placeholders */
-html[data-theme="light"] input,
-html[data-theme="light"] textarea,
-html[data-theme="light"] select {
-  background-color: #ffffff;
-  color: #181d27;
-}
-
-html[data-theme="light"] input::placeholder,
-html[data-theme="light"] textarea::placeholder {
-  color: #7c8596;
-}
-
-/* Hover states on light surfaces */
-html[data-theme="light"] :is([class*="hover:bg-white/"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(24, 29, 39, 0.05);
-}
-
-html[data-theme="light"] :is([class*="hover:bg-[#1c212b]"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #ebe3d3;
-}
-
-html[data-theme="light"] :is([class*="hover:bg-[#232936]"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: #e6dcc8;
-}
-
-html[data-theme="light"] :is([class*="hover:bg-[#182942]"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  background-color: rgba(197, 160, 89, 0.24);
-}
-
-html[data-theme="light"] :is([class*="hover:text-white"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #111317;
-}
-
-html[data-theme="light"] :is([class*="hover:text-[#f3e1b9]"]):hover:not([data-theme-lock="dark"]):not([data-theme-lock="dark"] *) {
-  color: #664710;
-}
-
-/* Preserve rich dark text on golden gradient CTA buttons */
-html[data-theme="light"] :is([class*="from-[#c5a059]"]) {
-  color: #14171f;
-}
-
-html[data-theme="light"] :is([class*="from-[#c5a059]"]) :is([class^="text-"], [class*=" text-"]) {
-  color: #14171f;
-}
-
-/* Soft daylight shadows */
-html[data-theme="light"] :is([class*="shadow-black/"]) {
-  --tw-shadow-color: rgba(24, 29, 39, 0.12);
-}
-
-html[data-theme="light"] .lounge-surface {
-  background-color: #ffffff;
-  border-color: rgba(24, 29, 39, 0.1);
-}
-
-html[data-theme="light"] .lounge-surface-elevated {
-  background-color: #f3ede1;
-  border-color: rgba(24, 29, 39, 0.1);
 }
 
 /* ============================================================================

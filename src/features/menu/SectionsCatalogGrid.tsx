@@ -1,5 +1,6 @@
 import { MENU_SECTIONS } from '../../data/menuCatalog';
 import type { MenuSectionId } from '../../types/menu';
+import { MenuSectionIcon } from './MenuSectionIcon';
 
 interface SectionsCatalogGridProps {
   activeSectionId: MenuSectionId;
@@ -22,12 +23,18 @@ export function SectionsCatalogGrid({
               onClick={() => onSelectSection(section.id)}
               className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-colors active:scale-[0.98] ${
                 isActive
-                  ? 'border-[#c5a059]/55 bg-[#171b22] text-[#f3e1b9]'
-                  : 'border-white/[0.08] bg-[#171b22] text-white/90 hover:border-[#c5a059]/35 hover:text-[#f3e1b9]'
+                  ? 'border-[var(--border-accent)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]'
               }`}
             >
-              <span className="text-xl leading-none" aria-hidden="true">
-                {section.icon}
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                  isActive
+                    ? 'bg-[var(--accent-gold)] text-[var(--ink-on-gold)]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--accent-gold)]'
+                }`}
+              >
+                <MenuSectionIcon sectionId={section.id} className="h-4 w-4" />
               </span>
               <span className="mt-2 text-sm font-semibold leading-tight">
                 {section.shortTitle}
@@ -37,7 +44,7 @@ export function SectionsCatalogGrid({
         })}
       </div>
 
-      <p className="text-center text-xs text-white/45">
+      <p className="text-center text-xs text-[var(--ink-subtle)]">
         Нажмите на раздел для мгновенного перехода
       </p>
     </div>

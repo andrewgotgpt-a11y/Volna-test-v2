@@ -34,6 +34,7 @@ import type { HallCartApi } from '../cart/useHallCart';
 import { DishDetailModal } from './DishDetailModal';
 import { HookahShowcase } from './HookahShowcase';
 import { MenuCard } from './MenuCard';
+import { MenuSectionIcon } from './MenuSectionIcon';
 import { SauceChipsBlock } from './SauceChipsBlock';
 import { StickyMenuBar } from './StickyMenuBar';
 import { VariantPickerModal } from './VariantPickerModal';
@@ -327,20 +328,25 @@ export function HallMenuView({
   }, []);
 
   const renderSectionHeader = (meta: MenuSectionMeta) => (
-    <div className="mb-3.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl font-bold tracking-[0.02em] text-[#f3e1b9] sm:text-3xl">
-          <span className="mr-2 text-xl sm:text-2xl" aria-hidden="true">
-            {meta.icon}
-          </span>
+    <div className="mb-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold)]">
+          <MenuSectionIcon sectionId={meta.id} className="h-4.5 w-4.5" />
+        </span>
+        <h2 className="font-display text-2xl font-bold tracking-[0.015em] text-[var(--accent-gold-strong)] sm:text-3xl">
           {meta.title}
         </h2>
       </div>
-      <p className="mt-1 text-xs text-white/55 sm:text-sm">{meta.subtitle}</p>
+      <p className="mt-1.5 text-xs text-[var(--ink-muted)] sm:text-sm">
+        {meta.subtitle}
+      </p>
       {meta.notice ? (
-        <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#c5a059]/30 bg-[#171b22] px-3.5 py-2 text-xs text-[#f3e1b9]/90">
+        <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--accent-gold-strong)]">
           {meta.id === 'tea-coffee' ? (
-            <Wifi className="h-4 w-4 shrink-0 text-[#c5a059]" aria-hidden="true" />
+            <Wifi
+              className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+              aria-hidden="true"
+            />
           ) : null}
           <span>{meta.notice}</span>
         </div>
@@ -382,7 +388,7 @@ export function HallMenuView({
                 key={group.id}
                 type="button"
                 onClick={() => scrollElementIntoView(`subcat-${group.id}`)}
-                className="min-h-[36px] shrink-0 rounded-xl border border-white/[0.08] bg-[#171b22] px-3 text-xs font-medium whitespace-nowrap text-white/75 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+                className="min-h-[36px] shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
               >
                 {group.label}
               </button>
@@ -398,13 +404,16 @@ export function HallMenuView({
               className="scroll-mt-[132px]"
             >
               <div className="mb-2.5 flex items-center gap-3">
-                <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
+                <h3 className="text-xs font-semibold tracking-[0.06em] text-[var(--accent-gold)] uppercase">
                   {group.items[0]?.subCategoryLabel ?? group.label}
                 </h3>
-                <div className="h-px flex-1 bg-white/[0.08]" aria-hidden="true" />
+                <div
+                  className="h-px flex-1 bg-[var(--border-subtle)]"
+                  aria-hidden="true"
+                />
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {group.items.map((item) => (
                   <MenuCard
                     key={item.id}
@@ -507,14 +516,14 @@ export function HallMenuView({
 
       <div className="mx-auto max-w-5xl px-4 pb-6 sm:px-6">
         {totalMatches === 0 ? (
-          <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#171b22] px-5 py-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c5a059]/30 bg-[#1c212b] text-[#c5a059]">
+          <div className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] text-[var(--accent-gold)]">
               <SearchX className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h3 className="font-display mt-3 text-2xl font-bold text-[#f3e1b9]">
+            <h3 className="font-display mt-3 text-2xl font-bold text-[var(--accent-gold-strong)]">
               Ничего не найдено
             </h3>
-            <p className="mt-1.5 text-sm text-white/60">
+            <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
               Попробуйте изменить запрос или снять активный фильтр.
             </p>
             <button
@@ -523,13 +532,13 @@ export function HallMenuView({
                 setSearchQuery('');
                 setActiveFilter('all');
               }}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-5 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95"
+              className="lounge-gold-cta mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 text-sm font-semibold transition-opacity hover:opacity-95"
             >
               Сбросить поиск и фильтры
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
+          <div className="divide-y divide-[var(--border-subtle)]">
             {MENU_SECTIONS.map((section) => {
               switch (section.id) {
                 case 'kitchen':
@@ -617,7 +626,7 @@ export function HallMenuView({
                         </div>
                       ) : null}
 
-                      <p className="mt-3 rounded-xl border border-white/[0.06] bg-[#171b22]/70 px-3.5 py-2.5 text-xs leading-relaxed text-white/60">
+                      <p className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-muted)]">
                         {HOOKAH_WEEKEND_NOTE}
                       </p>
                     </section>
@@ -711,15 +720,15 @@ export function HallMenuView({
                       {filteredData.snacks.length > 0 ? (
                         <div className="mb-6">
                           <div className="mb-2.5 flex items-center gap-3">
-                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
+                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[var(--accent-gold)] uppercase">
                               Снеки к пиву & хрустящие закуски
                             </h3>
                             <div
-                              className="h-px flex-1 bg-white/[0.08]"
+                              className="h-px flex-1 bg-[var(--border-subtle)]"
                               aria-hidden="true"
                             />
                           </div>
-                          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             {filteredData.snacks.map((item) => (
                               <MenuCard
                                 key={item.id}
@@ -739,15 +748,15 @@ export function HallMenuView({
                       {filteredData.corkage.length > 0 ? (
                         <div>
                           <div className="mb-2.5 flex items-center gap-3">
-                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[#c5a059] uppercase">
+                            <h3 className="text-xs font-semibold tracking-[0.06em] text-[var(--accent-gold)] uppercase">
                               Пробковый сбор (за 1 единицу)
                             </h3>
                             <div
-                              className="h-px flex-1 bg-white/[0.08]"
+                              className="h-px flex-1 bg-[var(--border-subtle)]"
                               aria-hidden="true"
                             />
                           </div>
-                          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             {filteredData.corkage.map((item) => (
                               <MenuCard
                                 key={item.id}
@@ -779,24 +788,24 @@ export function HallMenuView({
                     >
                       {renderSectionHeader(sectionMetaById.promos)}
 
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {filteredData.promos.map((promo) => (
                           <div
                             key={promo.id}
-                            className="flex flex-col justify-between rounded-2xl border border-[#c5a059]/30 bg-[#171b22] p-4"
+                            className="flex flex-col justify-between rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)] p-4"
                           >
                             <div>
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c5a059]">
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-gold)]">
                                 <Gift
                                   className="h-3.5 w-3.5 shrink-0"
                                   aria-hidden="true"
                                 />
                                 <span>{promo.badge}</span>
                               </div>
-                              <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-[#f3e1b9]">
+                              <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-[var(--accent-gold-strong)]">
                                 {promo.title}
                               </h3>
-                              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
+                              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
                                 {promo.description}
                               </p>
                             </div>
@@ -814,13 +823,13 @@ export function HallMenuView({
                 aria-label="Совпадения в банкетном меню"
                 className="pt-7 pb-4"
               >
-                <div className="rounded-2xl border border-[#c5a059]/35 bg-[#171b22] p-4 sm:p-5">
+                <div className="rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)] p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-medium text-[#c5a059]">
+                      <p className="text-xs font-medium text-[var(--accent-gold)]">
                         Банкеты и фуршеты
                       </p>
-                      <h3 className="font-display mt-0.5 text-2xl font-bold text-[#f3e1b9]">
+                      <h3 className="font-display mt-0.5 text-2xl font-bold text-[var(--accent-gold-strong)]">
                         Найдено в банкетном меню (
                         {filteredData.banquetMatches.length})
                       </h3>
@@ -834,7 +843,7 @@ export function HallMenuView({
                           searchQuery.trim(),
                         )
                       }
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-xs font-semibold text-[#111317] transition-opacity hover:opacity-95"
+                      className="lounge-gold-cta inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-opacity hover:opacity-95"
                     >
                       <span>Перейти в банкетное меню</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -849,19 +858,19 @@ export function HallMenuView({
                         onClick={() =>
                           onOpenBanquetMatch(item.categoryId, item.name)
                         }
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#1c212b] px-3.5 py-2.5 text-left transition-colors hover:border-[#c5a059]/45"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border-accent)]"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-white/95">
+                          <p className="truncate text-sm font-medium text-[var(--ink-primary)]">
                             {item.name}
                           </p>
                           {item.weight ? (
-                            <p className="text-[11px] text-white/50 tabular-nums">
+                            <p className="text-[11px] text-[var(--ink-muted)] tabular-nums">
                               {item.weight}
                             </p>
                           ) : null}
                         </div>
-                        <span className="shrink-0 text-sm font-bold text-[#f3e1b9] tabular-nums">
+                        <span className="shrink-0 text-sm font-bold text-[var(--accent-gold-strong)] tabular-nums">
                           {item.price.toLocaleString('ru-RU')} ₽
                         </span>
                       </button>

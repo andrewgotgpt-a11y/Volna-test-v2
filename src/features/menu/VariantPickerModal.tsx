@@ -29,13 +29,13 @@ export function VariantPickerModal({
     >
       <div className="space-y-3">
         {isOutOfStock ? (
-          <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]">
+          <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-closed)_35%,transparent)] bg-[var(--status-closed-bg)] px-3.5 py-2.5 text-xs text-[var(--status-closed)]">
             Позиция временно в стоп-листе — уточните наличие у официанта.
           </div>
         ) : null}
 
         {item.description ? (
-          <p className="text-xs leading-relaxed text-white/60">
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
             {item.description}
           </p>
         ) : null}
@@ -48,39 +48,39 @@ export function VariantPickerModal({
             return (
               <div
                 key={variant.label}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171b22] px-4 py-3"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-white/95">
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">
                     {variant.label}
                   </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#f3e1b9] tabular-nums">
+                  <p className="mt-0.5 text-sm font-semibold text-[var(--accent-gold-strong)] tabular-nums">
                     {variant.price.toLocaleString('ru-RU')} ₽
                   </p>
                 </div>
 
                 {isOutOfStock ? (
-                  <span className="text-xs font-medium text-[#fca5a5]">
+                  <span className="text-xs font-medium text-[var(--status-closed)]">
                     Нет в наличии
                   </span>
                 ) : qty > 0 ? (
-                  <div className="flex items-center rounded-xl border border-[#c5a059]/40 bg-[#1c212b]">
+                  <div className="flex items-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)]">
                     <button
                       type="button"
                       onClick={() => cart.decrementKey(key)}
                       aria-label={`Уменьшить ${variant.label}`}
-                      className="flex h-11 w-11 items-center justify-center text-white/80 hover:text-[#f3e1b9]"
+                      className="flex h-11 w-11 items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--accent-gold-strong)]"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <span className="min-w-[24px] text-center text-sm font-semibold text-white tabular-nums">
+                    <span className="min-w-[24px] text-center text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                       {qty}
                     </span>
                     <button
                       type="button"
                       onClick={() => cart.addMenuItem(item, variant)}
                       aria-label={`Добавить ${variant.label}`}
-                      className="flex h-11 w-11 items-center justify-center text-[#f3e1b9] hover:text-white"
+                      className="flex h-11 w-11 items-center justify-center text-[var(--accent-gold-strong)] hover:text-[var(--ink-primary)]"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -89,7 +89,7 @@ export function VariantPickerModal({
                   <button
                     type="button"
                     onClick={() => cart.addMenuItem(item, variant)}
-                    className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.98]"
+                    className="lounge-gold-cta flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition-opacity hover:opacity-95 active:scale-[0.98]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     <span>Выбрать</span>
@@ -103,7 +103,7 @@ export function VariantPickerModal({
         <button
           type="button"
           onClick={onClose}
-          className="mt-1 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] text-sm font-medium text-white/85 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+          className="mt-1 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
         >
           Готово
         </button>

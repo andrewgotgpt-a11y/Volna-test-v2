@@ -23,7 +23,6 @@ export const WIFI_SSID = 'Wave';
 // Контакты управляющего для банкетного модуля (используются только в заявке на банкет)
 export const PHONE_DISPLAY = '+7 (911) 673-83-44';
 export const PHONE_TEL = '+79116738344';
-export const IG_URL = 'https://instagram.com/wavelounge35';
 export const TG_MANAGER = 'https://t.me/tomilov_jonn';
 export const VK_MANAGER = 'https://vk.me/tomilov_jonn';
 export const CLOUDTIPS_URL = 'https://pay.cloudtips.ru/p/79aaf6e6';

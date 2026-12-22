@@ -61,6 +61,7 @@ function applyThemeToDocument(theme: AppTheme): void {
     return;
   }
   document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
   document.documentElement.style.colorScheme = theme;
 
   const metaTheme = document.querySelector<HTMLMetaElement>(
@@ -69,7 +70,7 @@ function applyThemeToDocument(theme: AppTheme): void {
   if (metaTheme) {
     metaTheme.setAttribute(
       'content',
-      theme === 'light' ? '#f5f1e8' : '#111317',
+      theme === 'light' ? '#f7f4ee' : '#111317',
     );
   }
 }

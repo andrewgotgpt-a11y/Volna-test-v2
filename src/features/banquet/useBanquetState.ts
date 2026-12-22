@@ -41,6 +41,27 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function getTodayMoscowIso(): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Moscow',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) {
+      return `${y}-${m}-${d}`;
+    }
+  } catch {
+    // Fallback to local ISO date
+  }
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 function loadBanquetState(): BanquetState {
   if (typeof window === 'undefined') {
     return DEFAULT_BANQUET_STATE;
@@ -79,13 +100,17 @@ function loadBanquetState(): BanquetState {
       }
     }
 
+    const todayMoscowIso = getTodayMoscowIso();
+    const validSelectedDate =
+      typeof parsed.selectedDate === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.selectedDate) &&
+      parsed.selectedDate >= todayMoscowIso
+        ? parsed.selectedDate
+        : null;
+
     return {
       format,
-      selectedDate:
-        typeof parsed.selectedDate === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(parsed.selectedDate)
-          ? parsed.selectedDate
-          : null,
+      selectedDate: validSelectedDate,
       guests:
         typeof parsed.guests === 'number' && Number.isFinite(parsed.guests)
           ? clamp(Math.round(parsed.guests), BANQUET_MIN_GUESTS, BANQUET_MAX_GUESTS)

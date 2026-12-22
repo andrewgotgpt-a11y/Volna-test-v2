@@ -52,25 +52,25 @@ export function Header({
   }`;
 
   return (
-    <header className="pt-safe border-b border-white/[0.08] bg-[#111317]/75 backdrop-blur-md transition-colors duration-200">
-      {/* Non-aggressive, dismissible PWA install strip (web browser only, hidden in VK Mini Apps) */}
+    <header className="pt-safe border-b border-[var(--border-subtle)] bg-[var(--bg-canvas-frosted)] backdrop-blur-md transition-colors duration-200">
+      {/* Slim dismissible PWA install strip (web only, never stacked with extra mobile address rows) */}
       {!isVkApp && pwa.showHeaderStrip ? (
-        <div className="border-b border-white/[0.06] bg-[#171b22]/90">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-1 sm:px-6">
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-0.5 sm:px-6">
             <button
               type="button"
               onClick={onInstallClick}
-              className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 text-left text-xs text-white/80 transition-colors hover:text-[#f3e1b9]"
+              className="flex min-h-[38px] min-w-0 flex-1 items-center gap-2 text-left text-xs text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-gold-strong)]"
             >
               <Download
-                className="h-3.5 w-3.5 shrink-0 text-[#c5a059]"
+                className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
                 aria-hidden="true"
               />
               <span className="truncate">
-                Установите меню «Волна» на экран смартфона
+                Установите «Волну» на экран — меню всегда под рукой офлайн
               </span>
-              <span className="shrink-0 font-semibold text-[#f3e1b9]">
-                Установить →
+              <span className="shrink-0 font-semibold whitespace-nowrap text-[var(--accent-gold-strong)]">
+                Установить
               </span>
             </button>
 
@@ -78,7 +78,7 @@ export function Header({
               type="button"
               onClick={pwa.dismissHeaderStrip}
               aria-label="Скрыть предложение об установке"
-              className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/45 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -86,40 +86,45 @@ export function Header({
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-3.5">
-        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
-          {/* Left: Circular Logo + Title + Live Status / Banquet context */}
-          <div className="flex min-w-0 items-center gap-3">
-            <WaveLogo className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
+      <div className="mx-auto max-w-5xl px-4 py-2.5 sm:px-6 sm:py-3">
+        <div className="flex items-center justify-between gap-3">
+          {/* Left: Logo + Wordmark + Compact Live Status */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <WaveLogo className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-display truncate text-xl font-bold tracking-[0.06em] text-[#f3e1b9] sm:text-2xl">
+                <h1 className="font-display truncate text-xl font-bold tracking-[0.05em] text-[var(--accent-gold-strong)] sm:text-2xl">
                   {VENUE_NAME}
                 </h1>
                 <span
                   aria-label="Только для гостей старше 18 лет"
-                  className="shrink-0 rounded-md border border-[#c5a059]/35 bg-[#1c212b] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#f3e1b9] tabular-nums"
+                  className="shrink-0 text-[11px] font-semibold tracking-wide text-[var(--ink-muted)] tabular-nums"
                 >
                   {AGE_BADGE}
                 </span>
               </div>
 
               {isVkBanquet ? (
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/65">
-                  <span className="font-medium text-[#c5a059]">
+                <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                  <span className="font-medium text-[var(--accent-gold)]">
                     Банкеты и закрытие зала
                   </span>
-                  <span className="hidden text-white/25 sm:inline" aria-hidden="true">
+                  <span
+                    className="hidden text-[var(--ink-subtle)] sm:inline"
+                    aria-hidden="true"
+                  >
                     ·
                   </span>
                   <span className="hidden sm:inline">{ADDRESS_SHORT}</span>
                 </div>
               ) : (
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
+                <div className="mt-0.5 flex items-center gap-2 text-xs">
                   <span
                     className={`inline-flex items-center gap-1 font-medium tabular-nums ${
-                      schedule.isOpen ? 'text-[#34d399]' : 'text-[#f87171]'
+                      schedule.isOpen
+                        ? 'text-[var(--status-open)]'
+                        : 'text-[var(--status-closed)]'
                     }`}
                   >
                     <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -129,7 +134,7 @@ export function Header({
                   </span>
 
                   <span
-                    className="hidden text-white/20 sm:inline"
+                    className="hidden text-[var(--ink-subtle)] sm:inline"
                     aria-hidden="true"
                   >
                     ·
@@ -140,15 +145,15 @@ export function Header({
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Открыть маршрут в Яндекс Картах"
-                    className="hidden min-h-[28px] items-center gap-1 text-white/70 transition-colors hover:text-[#f3e1b9] sm:inline-flex"
+                    className="hidden items-center gap-1 text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-gold-strong)] sm:inline-flex"
                   >
                     <MapPin
-                      className="h-3.5 w-3.5 shrink-0 text-[#c5a059]"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
                       aria-hidden="true"
                     />
                     <span className="whitespace-nowrap">{ADDRESS_SHORT}</span>
                     <ArrowUpRight
-                      className="h-3.5 w-3.5 shrink-0 opacity-75"
+                      className="h-3 w-3 shrink-0 opacity-70"
                       aria-hidden="true"
                     />
                   </a>
@@ -157,12 +162,14 @@ export function Header({
             </div>
           </div>
 
-          {/* Right: Desktop schedule note + optional VK Share + Theme toggle */}
+          {/* Right: Desktop Hours + Utility Action Buttons */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {!isVkBanquet ? (
               <div className="hidden text-right md:block">
-                <p className="text-[11px] text-white/45">Режим работы (МСК)</p>
-                <p className="mt-0.5 text-xs font-medium text-white/80 tabular-nums">
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Режим работы (МСК)
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
                   Вс–Чт 13:00–01:00 · Пт–Сб 13:00–02:00
                 </p>
               </div>
@@ -178,16 +185,16 @@ export function Header({
                     : 'Поделиться мини-приложением'
                 }
                 aria-label="Поделиться мини-приложением"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c5a059]/35 bg-[#171b22] text-[#f3e1b9] transition-all hover:border-[#c5a059]/70 hover:bg-[#1c212b] active:scale-95"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] text-[var(--accent-gold-strong)] transition-colors duration-150 hover:bg-[var(--bg-elevated)] active:scale-95"
               >
                 {shareCopied ? (
                   <Check
-                    className="h-4.5 w-4.5 text-[#34d399]"
+                    className="h-4.5 w-4.5 text-[var(--status-open)]"
                     aria-hidden="true"
                   />
                 ) : (
                   <Share2
-                    className="h-4.5 w-4.5 text-[#c5a059]"
+                    className="h-4.5 w-4.5 text-[var(--accent-gold)]"
                     aria-hidden="true"
                   />
                 )}
@@ -199,38 +206,48 @@ export function Header({
               onClick={daylightTheme.toggleTheme}
               title={themeTooltip}
               aria-label={
-                isLight
-                  ? 'Включить тёмную тему'
-                  : 'Включить светлую тему'
+                isLight ? 'Включить тёмную тему' : 'Включить светлую тему'
               }
               aria-pressed={isLight}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c5a059]/35 bg-[#171b22] text-[#f3e1b9] transition-all hover:border-[#c5a059]/70 hover:bg-[#1c212b] active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] text-[var(--accent-gold-strong)] transition-colors duration-150 hover:bg-[var(--bg-elevated)] active:scale-95"
             >
               {isLight ? (
-                <Moon className="h-4.5 w-4.5 text-[#c5a059]" aria-hidden="true" />
+                <Moon
+                  className="h-4.5 w-4.5 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
               ) : (
-                <Sun className="h-4.5 w-4.5 text-[#f3e1b9]" aria-hidden="true" />
+                <Sun
+                  className="h-4.5 w-4.5 text-[var(--accent-gold-strong)]"
+                  aria-hidden="true"
+                />
               )}
             </button>
           </div>
         </div>
 
-        {/* Mobile address link row with full >=40px tap height (hidden in compact VK Banquet mode) */}
+        {/* Compact mobile address link (restored familiar navigation cue) */}
         {!isVkBanquet ? (
-          <div className="mt-1.5 flex items-center sm:hidden">
+          <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)]/70 pt-1.5 text-[11px] sm:hidden">
             <a
               href={YANDEX_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              title="Открыть маршрут в Яндекс Картах"
-              className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-white/75 transition-colors active:text-[#f3e1b9]"
+              className="inline-flex min-w-0 items-center gap-1 text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-gold-strong)]"
             >
-              <span aria-hidden="true">📍</span>
+              <MapPin
+                className="h-3 w-3 shrink-0 text-[var(--accent-gold)]"
+                aria-hidden="true"
+              />
               <span className="truncate">{ADDRESS_SHORT}</span>
-              <span className="text-[#c5a059]" aria-hidden="true">
-                ↗
-              </span>
+              <ArrowUpRight
+                className="h-3 w-3 shrink-0 opacity-70"
+                aria-hidden="true"
+              />
             </a>
+            <span className="shrink-0 text-[var(--ink-muted)] tabular-nums">
+              13:00–01:00 / Пт–Сб до 02:00
+            </span>
           </div>
         ) : null}
       </div>

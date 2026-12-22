@@ -30,7 +30,13 @@ export interface VenueScheduleStatus {
   isDaytimeHookahTariff: boolean;
 }
 
-export type ServiceModalType = 'nutrition' | 'pwa' | 'game' | null;
+export type ServiceModalType =
+  | 'nutrition'
+  | 'events'
+  | 'pwa'
+  | 'game'
+  | 'brief'
+  | null;
 
 export type LegalModalType = 'privacy' | 'consent' | 'cookies' | null;
 

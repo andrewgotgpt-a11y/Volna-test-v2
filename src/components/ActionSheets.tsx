@@ -3,12 +3,15 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  CalendarDays,
   Check,
+  ClipboardList,
   Clock,
   Copy,
   Gamepad2,
   MapPin,
   MessageCircle,
+  PartyPopper,
   Phone,
   Smartphone,
   Wifi,
@@ -74,7 +77,7 @@ const SHEET_META: Record<
   },
   services: {
     title: 'Сервисы',
-    subtitle: 'Wi-Fi, мини-игра, КБЖУ и установка меню',
+    subtitle: 'Wi-Fi, афиша, анкета мероприятия, КБЖУ и мини-игра',
   },
   sections: {
     title: 'Разделы меню',
@@ -130,7 +133,7 @@ export function ActionSheets({
   const meta = SHEET_META[activeSheet];
   const resolvedSubtitle =
     activeSheet === 'services' && isVkApp
-      ? 'Wi-Fi, мини-игра, КБЖУ и контакты'
+      ? 'Wi-Fi, афиша, КБЖУ, мини-игра и контакты'
       : meta.subtitle;
 
   return (
@@ -143,23 +146,27 @@ export function ActionSheets({
     >
       {activeSheet === 'booking' ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171b22] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="flex items-center gap-2 text-sm">
               <Clock
                 className={`h-4 w-4 shrink-0 ${
-                  schedule.isOpen ? 'text-[#34d399]' : 'text-[#f87171]'
+                  schedule.isOpen
+                    ? 'text-[var(--status-open)]'
+                    : 'text-[var(--status-closed)]'
                 }`}
                 aria-hidden="true"
               />
               <span
                 className={`font-medium tabular-nums ${
-                  schedule.isOpen ? 'text-[#34d399]' : 'text-[#f87171]'
+                  schedule.isOpen
+                    ? 'text-[var(--status-open)]'
+                    : 'text-[var(--status-closed)]'
                 }`}
               >
                 {schedule.statusLabel}
               </span>
             </div>
-            <span className="text-xs text-white/45 tabular-nums">
+            <span className="text-xs text-[var(--ink-muted)] tabular-nums">
               МСК {schedule.moscowTime}
             </span>
           </div>
@@ -167,7 +174,7 @@ export function ActionSheets({
           <div className="flex gap-2">
             <a
               href={`tel:${BOOKING_PHONE_TEL}`}
-              className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99]"
+              className="lounge-gold-cta flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-opacity active:scale-[0.99]"
             >
               <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">{BOOKING_PHONE_DISPLAY}</span>
@@ -177,11 +184,11 @@ export function ActionSheets({
               type="button"
               onClick={handleCopyPhone}
               aria-label="Скопировать номер телефона для брони"
-              className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] px-3 text-white/80 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+              className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
             >
               {copiedPhone ? (
                 <Check
-                  className="h-4.5 w-4.5 text-[#34d399]"
+                  className="h-4.5 w-4.5 text-[var(--status-open)]"
                   aria-hidden="true"
                 />
               ) : (
@@ -191,7 +198,7 @@ export function ActionSheets({
           </div>
 
           {copiedPhone ? (
-            <p className="text-center text-xs text-[#34d399]">
+            <p className="text-center text-xs text-[var(--status-open)]">
               Номер телефона скопирован
             </p>
           ) : null}
@@ -200,30 +207,30 @@ export function ActionSheets({
             href={VK_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[48px] items-center justify-between rounded-xl border border-white/[0.1] bg-[#171b22] px-4 text-sm font-medium text-white/90 transition-colors hover:border-[#c5a059]/40 hover:text-[#f3e1b9]"
+            className="flex min-h-[48px] items-center justify-between rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
           >
             <span className="flex items-center gap-2.5">
               <MessageCircle
-                className="h-4 w-4 shrink-0 text-[#c5a059]"
+                className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
                 aria-hidden="true"
               />
               <span>Забронировать через ВК ({VK_HANDLE})</span>
             </span>
             <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-[#c5a059]"
+              className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
               aria-hidden="true"
             />
           </a>
 
-          <div className="space-y-2.5 border-t border-white/[0.08] pt-3.5 text-sm">
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3.5 text-sm">
             <div className="space-y-1.5">
               {VENUE_SCHEDULE_ROWS.map((row) => (
                 <div
                   key={row.days}
                   className="flex items-center justify-between text-xs sm:text-sm"
                 >
-                  <span className="text-white/55">{row.days}</span>
-                  <span className="font-medium text-white/90 tabular-nums">
+                  <span className="text-[var(--ink-muted)]">{row.days}</span>
+                  <span className="font-medium text-[var(--ink-primary)] tabular-nums">
                     {row.hours}
                   </span>
                 </div>
@@ -234,33 +241,38 @@ export function ActionSheets({
               href={YANDEX_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 text-sm text-white/85 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+              className="flex min-h-[44px] items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
             >
               <span className="flex items-center gap-2">
                 <MapPin
-                  className="h-4 w-4 shrink-0 text-[#c5a059]"
+                  className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
                 <span>{ADDRESS}</span>
               </span>
-              <span className="inline-flex items-center gap-1 text-xs text-[#c5a059]">
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--accent-gold)]">
                 Яндекс Карты
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </a>
           </div>
 
-          {/* Banquet CTA at bottom (hidden inside dedicated VK Online Menu Mini App) */}
           {vkModule === 'web' ? (
-            <div className="border-t border-white/[0.08] pt-3.5">
+            <div className="border-t border-[var(--border-subtle)] pt-3.5">
               <button
                 type="button"
                 onClick={onGoToBanquet}
-                className="flex min-h-[50px] w-full items-center justify-between gap-2 rounded-xl border border-[#c5a059]/45 bg-[#182942]/80 px-4 text-sm font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#182942] active:scale-[0.99]"
+                className="flex min-h-[50px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-panel)] px-4 text-sm font-semibold text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--bg-accent-soft)] active:scale-[0.99]"
               >
-                <span>🎉 Смотреть банкетное предложение →</span>
+                <span className="flex items-center gap-2.5">
+                  <PartyPopper
+                    className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+                    aria-hidden="true"
+                  />
+                  <span>Смотреть банкетное предложение</span>
+                </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-[#c5a059]"
+                  className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
               </button>
@@ -280,16 +292,16 @@ export function ActionSheets({
       {activeSheet === 'services' ? (
         <div className="space-y-3">
           {/* 1. Guest Wi-Fi */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#c5a059]/30 bg-[#171b22] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c5a059]/12 text-[#c5a059]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-accent-soft)] text-[var(--accent-gold)]">
                 <Wifi className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#f3e1b9]">
-                  📶 Гостевой Wi-Fi: {WIFI_SSID}
+                <p className="text-sm font-semibold text-[var(--accent-gold-strong)]">
+                  Гостевой Wi-Fi: {WIFI_SSID}
                 </p>
-                <p className="text-xs text-white/55">
+                <p className="text-xs text-[var(--ink-muted)]">
                   Свободное подключение без пароля
                 </p>
               </div>
@@ -299,15 +311,15 @@ export function ActionSheets({
               type="button"
               onClick={handleCopyWifi}
               aria-label="Скопировать название сети Wi-Fi Wave"
-              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-xs font-medium text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
             >
               {copiedWifi ? (
                 <>
                   <Check
-                    className="h-3.5 w-3.5 text-[#34d399]"
+                    className="h-3.5 w-3.5 text-[var(--status-open)]"
                     aria-hidden="true"
                   />
-                  <span className="text-[#34d399]">Скопировано</span>
+                  <span className="text-[var(--status-open)]">Скопировано</span>
                 </>
               ) : (
                 <>
@@ -319,28 +331,80 @@ export function ActionSheets({
           </div>
 
           {/* 2–5. Primary services */}
-          <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#171b22]">
+          <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <button
               type="button"
-              onClick={() => onOpenServiceModal('game')}
-              className="flex min-h-[54px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+              onClick={() => onOpenServiceModal('events')}
+              className="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
             >
               <span className="flex items-center gap-3">
-                <Gamepad2
-                  className="h-5 w-5 shrink-0 text-[#c5a059]"
+                <CalendarDays
+                  className="h-5 w-5 shrink-0 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
                 <span>
-                  <span className="block text-sm font-semibold text-white">
-                    🎮 Мини-игра «Волна»
+                  <span className="block text-sm font-semibold text-[var(--ink-primary)]">
+                    Афиша и расписание недели
                   </span>
-                  <span className="block text-xs text-white/50">
-                    Проведите волну сквозь золотые ворота
+                  <span className="block text-xs text-[var(--ink-muted)]">
+                    Ближайшие тусовки из ВК и график работы по дням
                   </span>
                 </span>
               </span>
               <ArrowRight
-                className="h-4 w-4 shrink-0 text-white/45"
+                className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+                aria-hidden="true"
+              />
+            </button>
+
+            {vkModule !== 'vk-menu' ? (
+              <button
+                type="button"
+                onClick={() => onOpenServiceModal('brief')}
+                className="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <span className="flex items-center gap-3">
+                  <ClipboardList
+                    className="h-5 w-5 shrink-0 text-[var(--accent-gold)]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-[var(--ink-primary)]">
+                      Анкета мероприятия
+                    </span>
+                    <span className="block text-xs text-[var(--ink-muted)]">
+                      Подробный опросник для заказчика банкета (25 вопросов)
+                    </span>
+                  </span>
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => onOpenServiceModal('game')}
+              className="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+            >
+              <span className="flex items-center gap-3">
+                <Gamepad2
+                  className="h-5 w-5 shrink-0 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-[var(--ink-primary)]">
+                    Мини-игра «Поймай Волну»
+                  </span>
+                  <span className="block text-xs text-[var(--ink-muted)]">
+                    Короткая аркада, чтобы скрасить ожидание заказа
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
                 aria-hidden="true"
               />
             </button>
@@ -348,24 +412,24 @@ export function ActionSheets({
             <button
               type="button"
               onClick={() => onOpenServiceModal('nutrition')}
-              className="flex min-h-[54px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+              className="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
             >
               <span className="flex items-center gap-3">
                 <BarChart3
-                  className="h-5 w-5 shrink-0 text-[#c5a059]"
+                  className="h-5 w-5 shrink-0 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
                 <span>
-                  <span className="block text-sm font-semibold text-white">
-                    📊 Полная таблица КБЖУ
+                  <span className="block text-sm font-semibold text-[var(--ink-primary)]">
+                    Полная таблица КБЖУ
                   </span>
-                  <span className="block text-xs text-white/50">
-                    Калорийность и состав блюд кухни, фритюра и десертов
+                  <span className="block text-xs text-[var(--ink-muted)]">
+                    Калорийность и состав меню зала и банкетного меню
                   </span>
                 </span>
               </span>
               <ArrowRight
-                className="h-4 w-4 shrink-0 text-white/45"
+                className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
                 aria-hidden="true"
               />
             </button>
@@ -374,45 +438,48 @@ export function ActionSheets({
               <button
                 type="button"
                 onClick={onInstallPwaClick}
-                className="flex min-h-[54px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+                className="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
               >
                 <span className="flex items-center gap-3">
                   <Smartphone
-                    className="h-5 w-5 shrink-0 text-[#c5a059]"
+                    className="h-5 w-5 shrink-0 text-[var(--accent-gold)]"
                     aria-hidden="true"
                   />
                   <span>
-                    <span className="block text-sm font-semibold text-white">
-                      📲 Установить меню на экран смартфона
+                    <span className="block text-sm font-semibold text-[var(--ink-primary)]">
+                      Установить меню на экран смартфона
                     </span>
-                    <span className="block text-xs text-white/50">
+                    <span className="block text-xs text-[var(--ink-muted)]">
                       {pwa.isStandalone
-                        ? 'Приложение уже установлено'
+                        ? 'Приложение уже установлено и работает офлайн'
                         : pwa.canNativePrompt
-                          ? 'Быстрая установка в 1 нажатие (Android)'
+                          ? 'Быстрая установка в 1 нажатие + офлайн-доступ'
                           : 'Инструкция для iPhone (Safari) и Android'}
                     </span>
                   </span>
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-white/45"
+                  className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
                   aria-hidden="true"
                 />
               </button>
             ) : null}
           </div>
 
-          {/* Official lounge links (no personal contacts) */}
-          <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#171b22]">
+          {/* Official lounge links */}
+          <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <a
               href={`tel:${BOOKING_PHONE_TEL}`}
-              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/[0.03]"
+              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
             >
               <span className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 text-[#c5a059]" aria-hidden="true" />
+                <Phone
+                  className="h-4 w-4 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
                 <span>Бронь столов</span>
               </span>
-              <span className="text-xs font-medium text-[#f3e1b9] tabular-nums">
+              <span className="text-xs font-medium text-[var(--accent-gold-strong)] tabular-nums">
                 {BOOKING_PHONE_DISPLAY}
               </span>
             </a>
@@ -421,17 +488,17 @@ export function ActionSheets({
               href={VK_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/[0.03]"
+              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
             >
               <span className="flex items-center gap-2.5">
                 <MessageCircle
-                  className="h-4 w-4 text-[#c5a059]"
+                  className="h-4 w-4 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
                 <span>Сообщество ВК ({VK_HANDLE})</span>
               </span>
               <ArrowUpRight
-                className="h-4 w-4 text-white/45"
+                className="h-4 w-4 text-[var(--ink-muted)]"
                 aria-hidden="true"
               />
             </a>
@@ -440,25 +507,28 @@ export function ActionSheets({
               href={YANDEX_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/[0.03]"
+              className="flex min-h-[46px] items-center justify-between px-4 py-2.5 text-sm text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
             >
               <span className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 text-[#c5a059]" aria-hidden="true" />
+                <MapPin
+                  className="h-4 w-4 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
                 <span>Маршрут в Яндекс Картах</span>
               </span>
               <ArrowUpRight
-                className="h-4 w-4 text-white/45"
+                className="h-4 w-4 text-[var(--ink-muted)]"
                 aria-hidden="true"
               />
             </a>
           </div>
 
-          <div className="rounded-xl border border-white/[0.06] bg-[#171b22]/70 p-3.5 text-xs text-white/55">
-            <div className="flex items-center justify-between text-white/75 tabular-nums">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 p-3.5 text-xs text-[var(--ink-muted)]">
+            <div className="flex items-center justify-between text-[var(--ink-secondary)] tabular-nums">
               <span>Вс–Чт: 13:00–01:00</span>
               <span>Пт–Сб: 13:00–02:00</span>
             </div>
-            <p className="mt-2.5 border-t border-white/[0.06] pt-2.5 leading-relaxed text-white/45">
+            <p className="mt-2.5 border-t border-[var(--border-subtle)] pt-2.5 leading-relaxed text-[var(--ink-muted)]">
               {LEGAL_INFO}
             </p>
           </div>

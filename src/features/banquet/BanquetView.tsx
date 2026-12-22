@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  CalendarDays,
   Check,
   Clock,
   Minus,
   Plus,
   Printer,
-  Send,
   Share2,
   Users,
   UtensilsCrossed,
@@ -42,7 +42,7 @@ interface BanquetViewProps {
   onMenuSearchChange: (value: string) => void;
   activeMenuCategory: BanquetCategoryId;
   onMenuCategoryChange: (categoryId: BanquetCategoryId) => void;
-  onOpenLeadModal: () => void;
+  onProceedToBooking: () => void;
   onOpenNutritionTable?: () => void;
   isVkBanquet?: boolean;
   shareCopied?: boolean;
@@ -58,7 +58,7 @@ export function BanquetView({
   onMenuSearchChange,
   activeMenuCategory,
   onMenuCategoryChange,
-  onOpenLeadModal,
+  onProceedToBooking,
   onOpenNutritionTable,
   isVkBanquet = false,
   shareCopied = false,
@@ -129,7 +129,7 @@ export function BanquetView({
       <div
         role="tablist"
         aria-label="Разделы банкетного калькулятора"
-        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-[#171b22] p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
       >
         <button
           type="button"
@@ -138,11 +138,14 @@ export function BanquetView({
           onClick={() => onTabChange('venue')}
           className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:text-sm ${
             activeTab === 'venue'
-              ? 'border border-[#c5a059]/50 bg-[#1c212b] text-[#f3e1b9]'
-              : 'text-white/70 hover:text-white'
+              ? 'border border-[var(--border-accent)] bg-[var(--bg-elevated)] text-[var(--accent-gold-strong)]'
+              : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
           }`}
         >
-          <span aria-hidden="true">📅</span>
+          <CalendarDays
+            className={`h-4 w-4 shrink-0 ${activeTab === 'venue' ? 'text-[var(--accent-gold)]' : 'text-[var(--ink-muted)]'}`}
+            aria-hidden="true"
+          />
           <span>Площадка и даты</span>
         </button>
 
@@ -153,14 +156,17 @@ export function BanquetView({
           onClick={() => onTabChange('menu')}
           className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:text-sm ${
             activeTab === 'menu'
-              ? 'border border-[#c5a059]/50 bg-[#1c212b] text-[#f3e1b9]'
-              : 'text-white/70 hover:text-white'
+              ? 'border border-[var(--border-accent)] bg-[var(--bg-elevated)] text-[var(--accent-gold-strong)]'
+              : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
           }`}
         >
-          <span aria-hidden="true">🍽</span>
+          <UtensilsCrossed
+            className={`h-4 w-4 shrink-0 ${activeTab === 'menu' ? 'text-[var(--accent-gold)]' : 'text-[var(--ink-muted)]'}`}
+            aria-hidden="true"
+          />
           <span>Банкетное меню</span>
           {totals.customItemsCount > 0 ? (
-            <span className="rounded-md bg-[#c5a059] px-1.5 py-0.5 text-[10px] font-bold text-[#111317] tabular-nums">
+            <span className="rounded-md bg-[var(--accent-gold)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--ink-on-gold)] tabular-nums">
               {totals.customItemsCount}
             </span>
           ) : null}
@@ -171,18 +177,18 @@ export function BanquetView({
       {activeTab === 'venue' ? (
         <div className="mt-4 space-y-5">
           {/* Intro header */}
-          <div className="rounded-2xl border border-[#c5a059]/30 bg-[#171b22] p-4 sm:p-5">
-            <p className="text-xs font-medium text-[#c5a059]">
+          <div className="rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)] p-4 sm:p-5">
+            <p className="text-xs font-medium text-[var(--accent-gold)]">
               Отдельно стоящее 2-этажное здание · Центр города без соседей
             </p>
-            <h2 className="font-display mt-1 text-2xl font-bold text-[#f3e1b9] sm:text-3xl">
+            <h2 className="font-display mt-1 text-2xl font-bold text-[var(--accent-gold-strong)] sm:text-3xl">
               Закрытие площадки под ваше мероприятие
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-white/70 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
               Дни рождения, корпоративы, свадебные ужины и закрытые вечеринки
               без посторонних гостей и ограничений по шуму. Базовая аренда 6
               часов, продление —{' '}
-              <span className="font-semibold text-[#f3e1b9] tabular-nums">
+              <span className="font-semibold text-[var(--accent-gold-strong)] tabular-nums">
                 {BANQUET_EXTENSION_PRICE_PER_HOUR.toLocaleString('ru-RU')} ₽/ч
               </span>
               .
@@ -201,8 +207,8 @@ export function BanquetView({
                   key={option.id}
                   className={`flex flex-col justify-between overflow-hidden rounded-2xl border transition-colors ${
                     isSelected
-                      ? 'border-[#c5a059] bg-[#1c212b]'
-                      : 'border-white/[0.08] bg-[#171b22] hover:border-[#c5a059]/40'
+                      ? 'border-[var(--accent-gold)] bg-[var(--bg-elevated)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-accent)]'
                   }`}
                 >
                   {/* Real hall swipeable photo gallery header */}
@@ -234,14 +240,14 @@ export function BanquetView({
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#c5a059]">
+                        <span className="text-[11px] font-medium text-[var(--accent-gold)]">
                           {option.badge}
                         </span>
                         <span
                           className={`flex h-6 w-6 items-center justify-center rounded-full border ${
                             isSelected
-                              ? 'border-[#c5a059] bg-[#c5a059] text-[#111317]'
-                              : 'border-white/20 text-transparent'
+                              ? 'border-[var(--accent-gold)] bg-[var(--accent-gold)] text-[var(--ink-on-gold)]'
+                              : 'border-[var(--border-strong)] text-transparent'
                           }`}
                           aria-hidden="true"
                         >
@@ -250,26 +256,26 @@ export function BanquetView({
                       </div>
 
                       <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+                        <h3 className="font-display text-2xl font-bold text-[var(--accent-gold-strong)]">
                           {option.title}
                         </h3>
-                        <span className="text-xs font-medium text-white/60">
+                        <span className="text-xs font-medium text-[var(--ink-muted)]">
                           {option.capacityShort}
                         </span>
                       </div>
 
-                      <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                      <p className="mt-1 text-lg font-bold text-[var(--ink-primary)] tabular-nums">
                         {option.pricePer6Hours.toLocaleString('ru-RU')} ₽{' '}
-                        <span className="text-xs font-normal text-white/55">
+                        <span className="text-xs font-normal text-[var(--ink-muted)]">
                           / 6 часов закрытия
                         </span>
                       </p>
 
-                      <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-white/75">
+                      <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
                         {option.bullets.map((bullet) => (
                           <li key={bullet} className="flex items-start gap-2">
                             <span
-                              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c5a059]"
+                              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-gold)]"
                               aria-hidden="true"
                             />
                             <span>{bullet}</span>
@@ -278,7 +284,7 @@ export function BanquetView({
                       </ul>
                     </div>
 
-                    <p className="mt-3 border-t border-white/[0.08] pt-2.5 text-xs italic text-white/55">
+                    <p className="mt-3 border-t border-[var(--border-subtle)] pt-2.5 text-xs italic text-[var(--ink-muted)]">
                       {option.summary}
                     </p>
                   </button>
@@ -289,16 +295,19 @@ export function BanquetView({
 
           {/* Included in rent + Own alcohol terms from PDF */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#171b22] p-4 sm:p-5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-[#f3e1b9]">
-                <Check className="h-4 w-4 text-[#34d399]" aria-hidden="true" />
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-gold-strong)]">
+                <Check
+                  className="h-4 w-4 text-[var(--status-open)]"
+                  aria-hidden="true"
+                />
                 <span>Что уже включено в стоимость аренды</span>
               </h3>
-              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/75">
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
                 {BANQUET_INCLUDED_IN_RENT.map((line) => (
                   <li key={line} className="flex items-start gap-2">
                     <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34d399]"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-open)]"
                       aria-hidden="true"
                     />
                     <span>{line}</span>
@@ -307,16 +316,19 @@ export function BanquetView({
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#171b22] p-4 sm:p-5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-[#f3e1b9]">
-                <Wine className="h-4 w-4 text-[#c5a059]" aria-hidden="true" />
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-gold-strong)]">
+                <Wine
+                  className="h-4 w-4 text-[var(--accent-gold)]"
+                  aria-hidden="true"
+                />
                 <span>Напитки, свой алкоголь и опции</span>
               </h3>
-              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/75">
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
                 {BANQUET_ALCOHOL_AND_OPTIONS.map((line) => (
                   <li key={line} className="flex items-start gap-2">
                     <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c5a059]"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
                       aria-hidden="true"
                     />
                     <span>{line}</span>
@@ -333,18 +345,18 @@ export function BanquetView({
           />
 
           {/* Parameters: Guests, Duration, Start Time, Occasion */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#171b22] p-4 sm:p-5">
-            <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+            <h3 className="font-display text-2xl font-bold text-[var(--accent-gold-strong)]">
               Параметры мероприятия
             </h3>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Guests 5-80 */}
-              <div className="rounded-xl border border-white/[0.08] bg-[#1c212b] p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-white/75">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)]">
                     <Users
-                      className="h-4 w-4 text-[#c5a059]"
+                      className="h-4 w-4 text-[var(--accent-gold)]"
                       aria-hidden="true"
                     />
                     Количество гостей
@@ -355,11 +367,11 @@ export function BanquetView({
                       onClick={() => banquet.setGuests(state.guests - 1)}
                       disabled={state.guests <= BANQUET_MIN_GUESTS}
                       aria-label="Уменьшить количество гостей"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] text-white/80 hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:opacity-35"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:opacity-35"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <span className="min-w-[44px] text-center text-base font-bold text-[#f3e1b9] tabular-nums">
+                    <span className="min-w-[44px] text-center text-base font-bold text-[var(--accent-gold-strong)] tabular-nums">
                       {state.guests}
                     </span>
                     <button
@@ -367,7 +379,7 @@ export function BanquetView({
                       onClick={() => banquet.setGuests(state.guests + 1)}
                       disabled={state.guests >= BANQUET_MAX_GUESTS}
                       aria-label="Увеличить количество гостей"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] text-white/80 hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:opacity-35"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:opacity-35"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -382,20 +394,20 @@ export function BanquetView({
                     banquet.setGuests(Number(event.target.value))
                   }
                   aria-label="Ползунок количества гостей"
-                  className="mt-3 w-full accent-[#c5a059]"
+                  className="mt-3 w-full accent-[var(--accent-gold)]"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-white/40 tabular-nums">
+                <div className="mt-1 flex justify-between text-[11px] text-[var(--ink-subtle)] tabular-nums">
                   <span>{BANQUET_MIN_GUESTS} чел.</span>
                   <span>{BANQUET_MAX_GUESTS} чел.</span>
                 </div>
               </div>
 
               {/* Duration 6-12 h */}
-              <div className="rounded-xl border border-white/[0.08] bg-[#1c212b] p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-white/75">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)]">
                     <Clock
-                      className="h-4 w-4 text-[#c5a059]"
+                      className="h-4 w-4 text-[var(--accent-gold)]"
                       aria-hidden="true"
                     />
                     Длительность
@@ -406,11 +418,11 @@ export function BanquetView({
                       onClick={() => banquet.setHours(state.hours - 1)}
                       disabled={state.hours <= BANQUET_MIN_HOURS}
                       aria-label="Уменьшить длительность"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] text-white/80 hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:opacity-35"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:opacity-35"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <span className="min-w-[44px] text-center text-base font-bold text-[#f3e1b9] tabular-nums">
+                    <span className="min-w-[44px] text-center text-base font-bold text-[var(--accent-gold-strong)] tabular-nums">
                       {state.hours} ч
                     </span>
                     <button
@@ -418,13 +430,13 @@ export function BanquetView({
                       onClick={() => banquet.setHours(state.hours + 1)}
                       disabled={state.hours >= BANQUET_MAX_HOURS}
                       aria-label="Увеличить длительность"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#171b22] text-white/80 hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:opacity-35"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:opacity-35"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
-                <p className="mt-3 text-xs text-white/60 tabular-nums">
+                <p className="mt-3 text-xs text-[var(--ink-muted)] tabular-nums">
                   {totals.extraHours > 0
                     ? `Продление: +${totals.extraHours} ч (+${totals.extraRent.toLocaleString('ru-RU')} ₽)`
                     : 'Базовый пакет 6 часов (продление — 5 000 ₽/ч)'}
@@ -435,7 +447,7 @@ export function BanquetView({
               <div>
                 <label
                   htmlFor="banquet-start-time"
-                  className="mb-1.5 block text-xs font-medium text-white/65"
+                  className="mb-1.5 block text-xs font-medium text-[var(--ink-muted)]"
                 >
                   Время начала
                 </label>
@@ -443,7 +455,7 @@ export function BanquetView({
                   id="banquet-start-time"
                   value={state.startTime}
                   onChange={(event) => banquet.setStartTime(event.target.value)}
-                  className="min-h-[44px] w-full rounded-xl border border-white/[0.1] bg-[#1c212b] px-3.5 text-[16px] text-white focus:border-[#c5a059]/60 focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] focus:border-[var(--border-accent)] focus:outline-none"
                 >
                   {BANQUET_START_TIMES.map((time) => (
                     <option key={time} value={time}>
@@ -457,7 +469,7 @@ export function BanquetView({
               <div>
                 <label
                   htmlFor="banquet-occasion"
-                  className="mb-1.5 block text-xs font-medium text-white/65"
+                  className="mb-1.5 block text-xs font-medium text-[var(--ink-muted)]"
                 >
                   Повод мероприятия
                 </label>
@@ -465,7 +477,7 @@ export function BanquetView({
                   id="banquet-occasion"
                   value={state.occasion}
                   onChange={(event) => banquet.setOccasion(event.target.value)}
-                  className="min-h-[44px] w-full rounded-xl border border-white/[0.1] bg-[#1c212b] px-3.5 text-[16px] text-white focus:border-[#c5a059]/60 focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] focus:border-[var(--border-accent)] focus:outline-none"
                 >
                   {BANQUET_OCCASIONS.map((occasion) => (
                     <option key={occasion} value={occasion}>
@@ -478,8 +490,8 @@ export function BanquetView({
           </div>
 
           {/* Kitchen calculation mode: Preset vs Custom menu */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#171b22] p-4 sm:p-5">
-            <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+            <h3 className="font-display text-2xl font-bold text-[var(--accent-gold-strong)]">
               Расчёт кухни (Антон Чистяков)
             </h3>
 
@@ -489,8 +501,8 @@ export function BanquetView({
                 onClick={() => banquet.setKitchenMode('preset')}
                 className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors sm:text-sm ${
                   state.kitchenMode === 'preset'
-                    ? 'border-[#c5a059] bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317]'
-                    : 'border-white/[0.08] bg-[#1c212b] text-white/80 hover:text-[#f3e1b9]'
+                    ? 'lounge-gold-cta border-transparent'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--accent-gold-strong)]'
                 }`}
               >
                 По ориентиру
@@ -501,8 +513,8 @@ export function BanquetView({
                 onClick={() => banquet.setKitchenMode('custom')}
                 className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors sm:text-sm ${
                   state.kitchenMode === 'custom'
-                    ? 'border-[#c5a059] bg-gradient-to-b from-[#c5a059] to-[#9a7432] text-[#111317]'
-                    : 'border-white/[0.08] bg-[#1c212b] text-white/80 hover:text-[#f3e1b9]'
+                    ? 'lounge-gold-cta border-transparent'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)] hover:text-[var(--accent-gold-strong)]'
                 }`}
               >
                 Собрать блюда
@@ -520,29 +532,29 @@ export function BanquetView({
                       onClick={() => banquet.setPresetId(preset.id)}
                       className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
                         isSelected
-                          ? 'border-[#c5a059] bg-[#1c212b]'
-                          : 'border-white/[0.08] bg-[#111317]/60 hover:border-[#c5a059]/40'
+                          ? 'border-[var(--accent-gold)] bg-[var(--bg-elevated)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-accent)]'
                       }`}
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#f3e1b9]">
+                        <p className="text-sm font-semibold text-[var(--accent-gold-strong)]">
                           {preset.title}
                         </p>
-                        <p className="mt-1 text-base font-bold text-white tabular-nums">
+                        <p className="mt-1 text-base font-bold text-[var(--ink-primary)] tabular-nums">
                           ~ {preset.pricePerGuest.toLocaleString('ru-RU')} ₽{' '}
-                          <span className="text-xs font-normal text-white/55">
+                          <span className="text-xs font-normal text-[var(--ink-muted)]">
                             / гость
                           </span>
                         </p>
-                        <p className="mt-0.5 text-[11px] font-medium text-[#c5a059]">
+                        <p className="mt-0.5 text-[11px] font-medium text-[var(--accent-gold)]">
                           {preset.outputPerGuest}
                         </p>
-                        <p className="mt-2 text-xs leading-relaxed text-white/65">
+                        <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
                           {preset.description}
                         </p>
                       </div>
 
-                      <p className="mt-3 border-t border-white/[0.08] pt-2 text-xs font-medium text-white/80 tabular-nums">
+                      <p className="mt-3 border-t border-[var(--border-subtle)] pt-2 text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
                         На {state.guests} чел.:{' '}
                         {(preset.pricePerGuest * state.guests).toLocaleString(
                           'ru-RU',
@@ -554,15 +566,15 @@ export function BanquetView({
                 })}
               </div>
             ) : (
-              <div className="mt-3.5 rounded-xl border border-white/[0.08] bg-[#1c212b] p-4">
+              <div className="mt-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-[#f3e1b9]">
+                    <p className="text-sm font-semibold text-[var(--accent-gold-strong)]">
                       {totals.customItemsCount > 0
                         ? `Выбрано ${totals.customItemsCount} порц. на ${totals.kitchenCost.toLocaleString('ru-RU')} ₽`
                         : 'Блюда пока не выбраны'}
                     </p>
-                    <p className="mt-0.5 text-xs text-white/60">
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                       Без минимального чека по кухне — добавьте в смету только
                       нужные позиции из банкетного меню.
                     </p>
@@ -571,7 +583,7 @@ export function BanquetView({
                   <button
                     type="button"
                     onClick={() => onTabChange('menu')}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c5a059]/50 bg-[#171b22] px-4 text-xs font-semibold text-[#f3e1b9] transition-colors hover:bg-[#c5a059] hover:text-[#111317] sm:text-sm"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--accent-gold)] hover:text-[var(--ink-on-gold)] sm:text-sm"
                   >
                     <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
                     <span>Открыть банкетное меню</span>
@@ -598,113 +610,131 @@ export function BanquetView({
       {/* Bottom Summary Calculation Card (visible on BOTH tabs) */}
       <section
         aria-label="Итоговый расчёт банкета"
-        className="mt-6 rounded-2xl border border-[#c5a059]/40 bg-[#1c212b] p-4 shadow-xl shadow-black/30 sm:p-5"
+        className="mt-6 rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-4 shadow-[var(--shadow-card)] sm:p-5"
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div>
-            <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+            <h3 className="font-display text-2xl font-bold text-[var(--accent-gold-strong)]">
               Предварительный расчёт
             </h3>
-            <p className="mt-0.5 text-xs text-white/55 tabular-nums">
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)] tabular-nums">
               Дата: {formatRuDate(state.selectedDate)} · {state.guests} гост. ·{' '}
               {state.hours} ч
             </p>
           </div>
 
-          <span className="text-xs text-white/55 tabular-nums">
+          <span className="text-xs text-[var(--ink-muted)] tabular-nums">
             ~ {totals.perGuestCost.toLocaleString('ru-RU')} ₽ / гость
           </span>
         </div>
 
         <div className="mt-3 space-y-2 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-white/70">
+            <span className="text-[var(--ink-secondary)]">
               Аренда площадки ({state.hours} ч)
             </span>
-            <span className="font-semibold text-white tabular-nums">
+            <span className="font-semibold text-[var(--ink-primary)] tabular-nums">
               {totals.totalRent.toLocaleString('ru-RU')} ₽
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-white/70">
+            <span className="text-[var(--ink-secondary)]">
               Кухня (
               {state.kitchenMode === 'preset'
                 ? 'по ориентиру'
                 : `выбрано ${totals.customItemsCount} порц.`}
               )
             </span>
-            <span className="font-semibold text-white tabular-nums">
+            <span className="font-semibold text-[var(--ink-primary)] tabular-nums">
               {totals.kitchenCost.toLocaleString('ru-RU')} ₽
             </span>
           </div>
 
-          <div className="flex items-baseline justify-between gap-2 border-t border-white/[0.08] pt-2.5">
-            <span className="font-semibold text-white">Итого по смете</span>
-            <span className="font-display text-3xl font-bold text-[#f3e1b9] tabular-nums">
+          <div className="flex items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
+            <span className="font-semibold text-[var(--ink-primary)]">
+              Итого по смете
+            </span>
+            <span className="font-display text-3xl font-bold text-[var(--accent-gold-strong)] tabular-nums">
               {totals.totalCost.toLocaleString('ru-RU')} ₽
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c5a059]/25 bg-[#171b22] px-3.5 py-2.5 text-xs sm:text-sm">
-            <span className="text-white/75">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs sm:text-sm">
+            <span className="text-[var(--ink-secondary)]">
               Предоплата для фиксации даты (50% от аренды)
             </span>
-            <span className="font-bold text-[#f3e1b9] tabular-nums">
+            <span className="font-bold text-[var(--accent-gold-strong)] tabular-nums">
               {totals.prepay.toLocaleString('ru-RU')} ₽
             </span>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {/* 3-step unified booking funnel cue */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--ink-muted)]">
+          <span className="font-semibold text-[var(--accent-gold-strong)]">
+            1. Калькулятор и дата
+          </span>
+          <span aria-hidden="true">→</span>
+          <span>2. Опросник заказчика</span>
+          <span aria-hidden="true">→</span>
+          <span>3. Отправка брони в Telegram</span>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
-            onClick={onOpenLeadModal}
-            className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-4 text-sm font-semibold whitespace-nowrap text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99] sm:text-[15px]"
+            onClick={onProceedToBooking}
+            className="lounge-gold-cta flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-95 active:scale-[0.99]"
           >
-            <Send className="h-4 w-4 shrink-0 text-[14px]" aria-hidden="true" />
-            <span className="text-[12px] text-left">
-              Забронировать дату и отправить смету
-            </span>
+            <span>Перейти к опроснику и бронированию</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={handlePrintPdf}
-            className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c5a059]/45 bg-[#171b22] px-4 text-sm font-semibold whitespace-nowrap text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#141820] active:scale-[0.99]"
+            className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-4 text-sm font-semibold whitespace-nowrap text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--bg-accent-soft)] active:scale-[0.99]"
           >
             <Printer
-              className="h-4 w-4 shrink-0 text-[#c5a059]"
+              className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
               aria-hidden="true"
             />
-            <span className="text-[12px]">Печать / сохранить PDF</span>
+            <span className="text-[12px]">Печать / PDF</span>
           </button>
         </div>
 
-        {printHintVisible ? (
-          <p className="mt-2 text-[11px] leading-relaxed text-[#f3e1b9]/80">
-            Если системное окно печати недоступно в этом браузере, нажмите
-            «Забронировать дату и отправить смету» — полный текст сметы
-            скопируется автоматически.
+        {!state.selectedDate ? (
+          <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+            Свободную дату можно выбрать в календаре выше или сразу на первом
+            шаге опросника.
           </p>
         ) : null}
 
-        <p className="mt-3 text-[11px] leading-relaxed text-white/45">
+        {printHintVisible ? (
+          <p className="mt-2 text-[11px] leading-relaxed text-[var(--accent-gold-strong)]">
+            Если системное окно печати недоступно в этом браузере, нажмите
+            «Перейти к опроснику и бронированию» — итоговая смета скопируется и
+            отправится управляющему автоматически.
+          </p>
+        ) : null}
+
+        <p className="mt-3 text-[11px] leading-relaxed text-[var(--ink-subtle)]">
           {BANQUET_BOOKING_TERMS}
         </p>
 
         {isVkBanquet && (onShareClick || onOpenHallMenu) ? (
-          <div className="mt-4 flex flex-col gap-2 border-t border-white/[0.08] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
             {onShareClick ? (
               <button
                 type="button"
                 onClick={onShareClick}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-[#171b22] px-4 text-xs font-medium text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
               >
                 {shareCopied ? (
                   <>
                     <Check
-                      className="h-4 w-4 text-[#34d399]"
+                      className="h-4 w-4 text-[var(--status-open)]"
                       aria-hidden="true"
                     />
                     <span>Ссылка скопирована</span>
@@ -712,7 +742,7 @@ export function BanquetView({
                 ) : (
                   <>
                     <Share2
-                      className="h-4 w-4 text-[#c5a059]"
+                      className="h-4 w-4 text-[var(--accent-gold)]"
                       aria-hidden="true"
                     />
                     <span>Поделиться калькулятором</span>
@@ -725,7 +755,7 @@ export function BanquetView({
               <button
                 type="button"
                 onClick={onOpenHallMenu}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#f3e1b9]/85 underline-offset-4 transition-colors hover:text-[#f3e1b9] hover:underline"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[var(--accent-gold-strong)] underline-offset-4 transition-colors hover:underline"
               >
                 <span>Посмотреть основное меню зала</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

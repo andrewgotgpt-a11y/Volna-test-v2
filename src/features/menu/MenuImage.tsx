@@ -41,7 +41,7 @@ export function MenuImage({
       <div
         role="img"
         aria-label={alt}
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#1d283a] via-[#171b22] to-[#111317] ${className}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-elevated)] ${className}`}
       >
         <svg
           viewBox="0 0 120 80"
@@ -52,25 +52,27 @@ export function MenuImage({
         >
           <path
             d="M-10 50C12 34 34 34 56 50C78 66 100 66 130 46"
-            stroke="#c5a059"
+            stroke="currentColor"
+            className="text-[var(--accent-gold)]"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
           <path
             d="M-10 62C12 46 34 46 56 62C78 78 100 78 130 58"
-            stroke="#f3e1b9"
+            stroke="currentColor"
+            className="text-[var(--accent-gold-strong)]"
             strokeWidth="1"
             strokeLinecap="round"
           />
         </svg>
 
-        <div className="relative z-10 flex flex-col items-center gap-1 text-[#c5a059]/70">
+        <div className="relative z-10 flex flex-col items-center gap-1 text-[var(--accent-gold)]">
           <UtensilsCrossed
             className={compact ? 'h-5 w-5' : 'h-8 w-8'}
             aria-hidden="true"
           />
           {!compact ? (
-            <span className="font-display text-xs tracking-[0.16em] text-[#f3e1b9]/65 uppercase">
+            <span className="font-display text-xs tracking-[0.16em] text-[var(--accent-gold-strong)] uppercase">
               Волна Лаундж
             </span>
           ) : null}
@@ -81,7 +83,7 @@ export function MenuImage({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden bg-[#111317] ${className}`}
+      className={`relative shrink-0 overflow-hidden bg-[var(--bg-elevated)] ${className}`}
     >
       <img
         src={resolvedSrc}

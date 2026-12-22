@@ -225,7 +225,7 @@ export function VenueGalleryLightbox({
       aria-modal="true"
       aria-label={`Фотографии площадки: ${title}`}
       data-theme-lock="dark"
-      className="fixed inset-0 z-[120] flex flex-col justify-between bg-[#0a0c10]/95 p-4 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[var(--z-lightbox)] flex flex-col justify-between bg-[#0a0c10]/95 p-4 backdrop-blur-md sm:p-6"
       onClick={onClose}
     >
       {/* Top header */}

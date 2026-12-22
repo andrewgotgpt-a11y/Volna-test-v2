@@ -3,13 +3,45 @@ import { fetchStopList } from '../services/api';
 
 const REFRESH_THROTTLE_MS = 45_000;
 
+/**
+ * Generic single-word category nouns that must NEVER match via substring
+ * (otherwise `/stop Чай` or `/stop Пиво` would accidentally disable 18–25 items).
+ */
+const GENERIC_CATEGORY_WORDS = new Set([
+  'чай',
+  'кофе',
+  'пиво',
+  'сок',
+  'сыр',
+  'соус',
+  'суп',
+  'салат',
+  'сет',
+  'вино',
+  'ролл',
+  'снек',
+  'снеки',
+  'лимонад',
+  'коктейль',
+  'кальян',
+  'десерт',
+  'настойка',
+  'шот',
+]);
+
 export function normalizeStopToken(raw: string): string {
   return raw
     .toLowerCase()
     .replace(/ё/g, 'е')
-    .replace(/[«»"'`().,:;!?]/g, ' ')
+    .replace(/[«»"'`().,:;!?/\\-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function containsWholePhrase(haystack: string, needle: string): boolean {
+  const paddedHaystack = ` ${haystack} `;
+  const paddedNeedle = ` ${needle} `;
+  return paddedHaystack.includes(paddedNeedle);
 }
 
 export function matchesStopListName(
@@ -25,15 +57,30 @@ export function matchesStopListName(
   }
 
   for (const token of normalizedStopTokens) {
-    if (token.length < 2) {
+    if (!token) {
       continue;
     }
-    if (
-      normItem === token ||
-      normItem.includes(token) ||
-      (normItem.length >= 4 && token.includes(normItem))
-    ) {
+
+    // Exact match always wins
+    if (normItem === token) {
       return true;
+    }
+
+    // Prevent generic 1-word category names from wiping out an entire menu section
+    if (GENERIC_CATEGORY_WORDS.has(token)) {
+      continue;
+    }
+
+    // Whole-word/phrase match for specific items (min 4 chars or multi-word phrase)
+    const isMultiWord = token.includes(' ');
+    if (isMultiWord || token.length >= 4) {
+      if (containsWholePhrase(normItem, token)) {
+        return true;
+      }
+      // Allow reverse match only when the menu item itself is a specific multi-word name
+      if (normItem.length >= 6 && containsWholePhrase(token, normItem)) {
+        return true;
+      }
     }
   }
   return false;
@@ -72,14 +119,20 @@ export function useStopList(): StopListApi {
       }
     };
 
+    const handleOnline = () => {
+      void loadStopList(true);
+    };
+
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
     };
   }, [loadStopList]);
 
   const normalizedTokens = useMemo(
-    () => items.map(normalizeStopToken).filter((t) => t.length >= 2),
+    () => items.map(normalizeStopToken).filter((t) => t.length >= 3),
     [items],
   );
 

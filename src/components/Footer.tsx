@@ -16,14 +16,14 @@ interface FooterProps {
 
 export function Footer({ onOpenLegalModal }: FooterProps) {
   return (
-    <footer className="mt-8 border-t border-white/[0.08] bg-[#111317]/65">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <footer className="mt-10 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/70">
+      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/65">
-            <span className="font-display text-sm font-bold tracking-[0.06em] text-[#f3e1b9]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--ink-secondary)]">
+            <span className="font-display text-base font-bold tracking-[0.05em] text-[var(--accent-gold-strong)]">
               {VENUE_NAME}
             </span>
-            <span className="text-white/25" aria-hidden="true">
+            <span className="text-[var(--ink-subtle)]" aria-hidden="true">
               ·
             </span>
             <a
@@ -31,56 +31,55 @@ export function Footer({ onOpenLegalModal }: FooterProps) {
               target="_blank"
               rel="noopener noreferrer"
               title="Открыть маршрут в Яндекс Картах"
-              className="transition-colors hover:text-[#f3e1b9]"
+              className="transition-colors hover:text-[var(--accent-gold-strong)]"
             >
               г. {CITY_NAME}, {ADDRESS}
             </a>
-            <span className="text-white/25" aria-hidden="true">
+            <span className="text-[var(--ink-subtle)]" aria-hidden="true">
               ·
             </span>
             <a
               href={`tel:${BOOKING_PHONE_TEL}`}
-              className="tabular-nums transition-colors hover:text-[#f3e1b9]"
+              className="tabular-nums transition-colors hover:text-[var(--accent-gold-strong)]"
             >
               {BOOKING_PHONE_DISPLAY}
             </a>
           </div>
 
-          <span className="text-xs font-medium text-white/50 tabular-nums">
+          <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums">
             {AGE_BADGE} · Вход строго с 18 лет
           </span>
         </div>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-white/45">
+        <p className="mt-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
           {LEGAL_INFO}
         </p>
 
-        <p className="mt-1.5 text-[11px] leading-relaxed text-white/35">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-subtle)]">
           Информация на сайте предназначена строго для лиц старше 18 лет.
           Чрезмерное употребление алкоголя и никотиносодержащей продукции вредит
           вашему здоровью.
         </p>
 
-        {/* 152-ФЗ legal & cookie buttons */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3.5">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border-subtle)] pt-3.5 text-xs">
           <button
             type="button"
             onClick={() => onOpenLegalModal('privacy')}
-            className="min-h-[40px] rounded-xl border border-white/[0.08] bg-[#171b22]/80 px-3 text-xs text-white/65 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+            className="min-h-[36px] text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--accent-gold-strong)] hover:underline"
           >
             Политика обработки ПДн
           </button>
           <button
             type="button"
             onClick={() => onOpenLegalModal('consent')}
-            className="min-h-[40px] rounded-xl border border-white/[0.08] bg-[#171b22]/80 px-3 text-xs text-white/65 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+            className="min-h-[36px] text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--accent-gold-strong)] hover:underline"
           >
             Согласие на обработку ПДн
           </button>
           <button
             type="button"
             onClick={() => onOpenLegalModal('cookies')}
-            className="min-h-[40px] rounded-xl border border-white/[0.08] bg-[#171b22]/80 px-3 text-xs text-white/65 transition-colors hover:border-[#c5a059]/35 hover:text-[#f3e1b9]"
+            className="min-h-[36px] text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--accent-gold-strong)] hover:underline"
           >
             Настройки cookie
           </button>

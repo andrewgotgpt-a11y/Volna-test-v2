@@ -277,7 +277,7 @@ export function SheetModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-end justify-center md:items-center md:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheet-modal-title"
@@ -288,7 +288,7 @@ export function SheetModal({
         type="button"
         aria-label="Закрыть окно"
         onClick={onClose}
-        className="sheet-backdrop-enter fixed inset-0 bg-black/70 backdrop-blur-xs transition-opacity"
+        className="sheet-backdrop-enter fixed inset-0 bg-[var(--bg-backdrop)] backdrop-blur-xs transition-opacity"
       />
 
       {/* Sheet container */}
@@ -296,7 +296,7 @@ export function SheetModal({
         ref={sheetRef}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        className={`sheet-panel-enter relative z-10 flex max-h-[88dvh] w-full flex-col rounded-t-3xl border-t border-white/[0.1] bg-[#1c212b] shadow-2xl shadow-black/60 will-change-transform ${
+        className={`sheet-panel-enter relative z-10 flex max-h-[88dvh] w-full flex-col rounded-t-3xl border-t border-[var(--border-subtle)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] shadow-[var(--shadow-sheet)] will-change-transform ${
           footer ? '' : 'pb-safe md:pb-0'
         } md:max-h-[86dvh] ${maxWidthClass} md:rounded-2xl md:border`}
       >
@@ -310,20 +310,22 @@ export function SheetModal({
             className="flex justify-center pt-2.5 pb-1 md:hidden"
             aria-hidden="true"
           >
-            <div className="h-1.5 w-11 rounded-full bg-white/25 transition-colors" />
+            <div className="h-1.5 w-11 rounded-full bg-[var(--border-strong)] transition-colors" />
           </div>
 
           {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-5 py-3.5">
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
             <div className="min-w-0">
               <h2
                 id="sheet-modal-title"
-                className="font-display text-2xl font-bold leading-tight text-[#f3e1b9]"
+                className="font-display text-2xl font-bold leading-tight text-[var(--accent-gold-strong)]"
               >
                 {title}
               </h2>
               {subtitle ? (
-                <p className="mt-0.5 text-xs text-white/55">{subtitle}</p>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {subtitle}
+                </p>
               ) : null}
             </div>
 
@@ -331,7 +333,7 @@ export function SheetModal({
               type="button"
               onClick={onClose}
               aria-label="Закрыть"
-              className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -349,7 +351,7 @@ export function SheetModal({
 
         {/* Optional pinned bottom action bar */}
         {footer ? (
-          <div className="shrink-0 border-t border-white/[0.08] bg-[#1c212b] px-5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] md:rounded-b-2xl md:py-3.5">
+          <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-sheet)] px-5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] md:rounded-b-2xl md:py-3.5">
             {footer}
           </div>
         ) : null}

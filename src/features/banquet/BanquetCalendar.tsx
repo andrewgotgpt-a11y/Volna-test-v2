@@ -131,13 +131,13 @@ export function BanquetCalendar({
   }, [viewYear, viewMonth]);
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[#171b22] p-4 sm:p-5">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-2xl font-bold text-[#f3e1b9]">
+          <h3 className="font-display text-2xl font-bold text-[var(--accent-gold-strong)]">
             Календарь свободных дат
           </h3>
-          <p className="mt-0.5 text-xs text-white/55">
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
             {selectedDate
               ? `Выбрана дата: ${formatRuDate(selectedDate)}`
               : 'Выберите свободную дату для вашего мероприятия'}
@@ -148,10 +148,10 @@ export function BanquetCalendar({
           type="button"
           onClick={() => void loadDates()}
           disabled={isLoading}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#1c212b] px-3 text-xs font-medium text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:opacity-60"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:opacity-60"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 text-[#c5a059] ${isLoading ? 'animate-spin' : ''}`}
+            className={`h-3.5 w-3.5 text-[var(--accent-gold)] ${isLoading ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
           <span>Обновить</span>
@@ -160,7 +160,7 @@ export function BanquetCalendar({
 
       {/* Sync status / error */}
       {loadError ? (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#f87171]/30 bg-[#f87171]/10 px-3 py-2 text-xs text-[#f87171]">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--status-closed)_35%,transparent)] bg-[var(--status-closed-bg)] px-3 py-2 text-xs text-[var(--status-closed)]">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Не удалось обновить занятые даты. Вы можете выбрать дату и уточнить
@@ -168,25 +168,28 @@ export function BanquetCalendar({
           </span>
         </div>
       ) : syncedAt ? (
-        <p className="mt-2 text-[11px] text-white/45 tabular-nums">
+        <p className="mt-2 text-[11px] text-[var(--ink-subtle)] tabular-nums">
           Актуально на {syncedAt} · Занятые даты отмечены красным
         </p>
       ) : null}
 
       {/* Month header */}
-      <div className="mt-3.5 flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#1c212b] px-2 py-1.5">
+      <div className="mt-3.5 flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1.5">
         <button
           type="button"
           onClick={handlePrevMonth}
           disabled={!canGoPrevMonth}
           aria-label="Предыдущий месяц"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/[0.06] hover:text-[#f3e1b9] disabled:opacity-30"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--accent-gold-strong)] disabled:opacity-30"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#f3e1b9]">
-          <Calendar className="h-4 w-4 text-[#c5a059]" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-gold-strong)]">
+          <Calendar
+            className="h-4 w-4 text-[var(--accent-gold)]"
+            aria-hidden="true"
+          />
           <span>
             {MONTH_NAMES_RU[viewMonth]} {viewYear}
           </span>
@@ -196,14 +199,14 @@ export function BanquetCalendar({
           type="button"
           onClick={handleNextMonth}
           aria-label="Следующий месяц"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/[0.06] hover:text-[#f3e1b9]"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--accent-gold-strong)]"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
       {/* Weekday headers */}
-      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-white/45">
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[var(--ink-subtle)]">
         {WEEKDAY_LABELS.map((day) => (
           <div key={day} className="py-1">
             {day}
@@ -239,14 +242,14 @@ export function BanquetCalendar({
               }
               className={`flex h-10 items-center justify-center rounded-xl border text-xs font-medium tabular-nums transition-colors ${
                 isBusy
-                  ? 'cursor-not-allowed border-[#f87171]/30 bg-[#f87171]/12 text-[#f87171] line-through'
+                  ? 'cursor-not-allowed border-[color-mix(in_srgb,var(--status-closed)_35%,transparent)] bg-[var(--status-closed-bg)] text-[var(--status-closed)] line-through'
                   : isPast
-                    ? 'cursor-not-allowed border-transparent bg-transparent text-white/20'
+                    ? 'cursor-not-allowed border-transparent bg-transparent text-[var(--ink-subtle)] opacity-35'
                     : isSelected
-                      ? 'border-[#f3e1b9] bg-gradient-to-b from-[#c5a059] to-[#9a7432] font-bold text-[#111317]'
+                      ? 'lounge-gold-cta border-transparent font-bold'
                       : isToday
-                        ? 'border-[#c5a059]/50 bg-[#1c212b] text-[#f3e1b9] hover:border-[#c5a059]'
-                        : 'border-white/[0.06] bg-[#1c212b]/70 text-white/85 hover:border-[#c5a059]/45 hover:text-[#f3e1b9]'
+                        ? 'border-[var(--accent-gold)] bg-[var(--bg-elevated)] text-[var(--accent-gold-strong)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]'
               }`}
             >
               {cell.day}
@@ -256,17 +259,17 @@ export function BanquetCalendar({
       </div>
 
       {/* Legend */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/[0.08] pt-3 text-[11px] text-white/55">
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--ink-muted)]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded border border-white/15 bg-[#1c212b]" />
+          <span className="h-3 w-3 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)]" />
           Свободно
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[#f3e1b9]">
-          <span className="h-3 w-3 rounded bg-[#c5a059]" />
+        <span className="inline-flex items-center gap-1.5 text-[var(--accent-gold-strong)]">
+          <span className="h-3 w-3 rounded bg-[var(--accent-gold)]" />
           Выбрано
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[#f87171]">
-          <span className="h-3 w-3 rounded border border-[#f87171]/40 bg-[#f87171]/15" />
+        <span className="inline-flex items-center gap-1.5 text-[var(--status-closed)]">
+          <span className="h-3 w-3 rounded border border-[color-mix(in_srgb,var(--status-closed)_45%,transparent)] bg-[var(--status-closed-bg)]" />
           Занято
         </span>
       </div>

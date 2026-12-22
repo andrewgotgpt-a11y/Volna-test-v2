@@ -9,6 +9,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { KitchenClosedToast } from './components/KitchenClosedToast';
 import { ModeControls } from './components/ModeControls';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ThemeTransitionOverlay } from './components/ThemeTransitionOverlay';
 import { VenueHero } from './components/VenueHero';
 import { BanquetPrintSheet } from './features/banquet/BanquetPrintSheet';
@@ -16,10 +17,16 @@ import { useBanquetState } from './features/banquet/useBanquetState';
 import { useHallCart } from './features/cart/useHallCart';
 import { HallMenuView } from './features/menu/HallMenuView';
 import { useDaylightTheme } from './hooks/useDaylightTheme';
+import { useEventsFeed } from './hooks/useEventsFeed';
+import {
+  useOverlayHistory,
+  type ParsedDeepLink,
+} from './hooks/useOverlayHistory';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useStopList } from './hooks/useStopList';
 import { useVenueSchedule } from './hooks/useVenueSchedule';
 import { useVkMiniApp } from './hooks/useVkMiniApp';
+import { trackMetrikaGoal } from './utils/analytics';
 import { parseVkLaunchContext } from './utils/vkLaunchParams';
 import type {
   ActiveSheet,
@@ -29,6 +36,7 @@ import type {
   ServiceModalType,
 } from './types/app';
 import type { BanquetCategoryId, BanquetTab } from './types/banquet';
+import type { EventsModalTab } from './types/events';
 import type { MenuSectionId } from './types/menu';
 
 const BanquetView = lazy(() =>
@@ -36,14 +44,19 @@ const BanquetView = lazy(() =>
     default: m.BanquetView,
   })),
 );
-const BanquetLeadModal = lazy(() =>
-  import('./features/banquet/BanquetLeadModal').then((m) => ({
-    default: m.BanquetLeadModal,
+const EventBriefModal = lazy(() =>
+  import('./features/banquet/EventBriefModal').then((m) => ({
+    default: m.EventBriefModal,
   })),
 );
 const NutritionTableModal = lazy(() =>
   import('./features/modals/NutritionTableModal').then((m) => ({
     default: m.NutritionTableModal,
+  })),
+);
+const EventsModal = lazy(() =>
+  import('./features/modals/EventsModal').then((m) => ({
+    default: m.EventsModal,
   })),
 );
 const PwaInstallModal = lazy(() =>
@@ -89,6 +102,8 @@ export default function App() {
   const [nutritionInitialScope, setNutritionInitialScope] = useState<
     'hall' | 'banquet'
   >('hall');
+  const [eventsInitialTab, setEventsInitialTab] =
+    useState<EventsModalTab>('events');
   const [activeLegalModal, setActiveLegalModal] =
     useState<LegalModalType>(null);
   const [cookieChoice, setCookieChoice] =
@@ -104,7 +119,6 @@ export default function App() {
   const [banquetMenuSearch, setBanquetMenuSearch] = useState('');
   const [banquetCategory, setBanquetCategory] =
     useState<BanquetCategoryId>('salads');
-  const [banquetLeadOpen, setBanquetLeadOpen] = useState(false);
   const [kitchenToastVisible, setKitchenToastVisible] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const kitchenToastTimerRef = useRef<number | null>(null);
@@ -112,6 +126,7 @@ export default function App() {
 
   const schedule = useVenueSchedule();
   const stopList = useStopList();
+  const eventsFeed = useEventsFeed();
   const cart = useHallCart();
   const banquet = useBanquetState();
   const pwa = usePWAInstall();
@@ -181,7 +196,6 @@ export default function App() {
     setActiveSheet(null);
     setActiveServiceModal(null);
     setActiveLegalModal(null);
-    setBanquetLeadOpen(false);
   }, []);
 
   const handleSelectMode = useCallback(
@@ -199,6 +213,7 @@ export default function App() {
 
   const handleSelectBanquetTab = useCallback(
     (tab: BanquetTab) => {
+      trackMetrikaGoal('banquet_mode_open', { tab });
       setActiveMode('banquet');
       setBanquetTab(tab);
       closeAllOverlays();
@@ -209,19 +224,24 @@ export default function App() {
 
   const handleOpenSheet = useCallback(
     (sheet: Exclude<ActiveSheet, null>) => {
-      setActiveServiceModal(null);
       setActiveLegalModal(null);
 
-      // Context-aware "Выбор / Смета": in Banquet mode or VK Banquet module open Banquet Lead Modal directly
+      // Context-aware "Выбор / Бронь": in Banquet mode or VK Banquet module open unified Questionnaire & Booking modal
       if (
         sheet === 'order' &&
         (activeMode === 'banquet' || vk.vkModule === 'vk-banquet')
       ) {
         setActiveSheet(null);
-        setBanquetLeadOpen((open) => !open);
+        setActiveServiceModal((current) => {
+          if (current === 'brief') {
+            return null;
+          }
+          trackMetrikaGoal('event_brief_open');
+          return 'brief';
+        });
         return;
       }
-      setBanquetLeadOpen(false);
+      setActiveServiceModal(null);
       setActiveSheet((current) => (current === sheet ? null : sheet));
     },
     [activeMode, vk.vkModule],
@@ -273,9 +293,11 @@ export default function App() {
       if (modal === 'nutrition') {
         setNutritionInitialScope(activeMode === 'banquet' ? 'banquet' : 'hall');
       }
+      if (modal === 'brief') {
+        trackMetrikaGoal('event_brief_open');
+      }
       setActiveSheet(null);
       setActiveLegalModal(null);
-      setBanquetLeadOpen(false);
       setActiveServiceModal(modal);
     },
     [activeMode],
@@ -285,8 +307,14 @@ export default function App() {
     setNutritionInitialScope('banquet');
     setActiveSheet(null);
     setActiveLegalModal(null);
-    setBanquetLeadOpen(false);
     setActiveServiceModal('nutrition');
+  }, []);
+
+  const handleOpenEventsModal = useCallback((tab: EventsModalTab = 'events') => {
+    setEventsInitialTab(tab);
+    setActiveSheet(null);
+    setActiveLegalModal(null);
+    setActiveServiceModal('events');
   }, []);
 
   const handleOpenLegalModal = useCallback(
@@ -317,6 +345,57 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenEventBrief = useCallback(() => {
+    trackMetrikaGoal('event_brief_open');
+    setActiveSheet(null);
+    setActiveLegalModal(null);
+    setActiveServiceModal('brief');
+  }, []);
+
+  const handleApplyDeepLink = useCallback(
+    (link: ParsedDeepLink) => {
+      if (link.mode) {
+        if (!(vk.vkModule === 'vk-menu' && link.mode === 'banquet')) {
+          setActiveMode(link.mode);
+        }
+      }
+      if (link.sectionId) {
+        closeAllOverlays();
+        setActiveMode('hall');
+        setActiveSectionId(link.sectionId);
+        setScrollTargetSection(link.sectionId);
+        return;
+      }
+      if (link.serviceModal) {
+        if (link.serviceModal === 'events') {
+          setEventsInitialTab(link.eventsTab ?? 'events');
+        } else if (link.serviceModal === 'nutrition') {
+          setNutritionInitialScope(
+            activeMode === 'banquet' ? 'banquet' : 'hall',
+          );
+        }
+        setActiveSheet(null);
+        setActiveLegalModal(null);
+        setActiveServiceModal(link.serviceModal);
+        return;
+      }
+      if (link.sheet) {
+        setActiveServiceModal(null);
+        setActiveLegalModal(null);
+        setActiveSheet(link.sheet);
+      }
+    },
+    [activeMode, closeAllOverlays, vk.vkModule],
+  );
+
+  const handleBackCloseOverlay = useCallback(() => {
+    if (activeLegalModal !== null) {
+      setActiveLegalModal(null);
+      return;
+    }
+    closeAllOverlays();
+  }, [activeLegalModal, closeAllOverlays]);
+
   const isBanquetContext =
     activeMode === 'banquet' || vk.vkModule === 'vk-banquet';
 
@@ -325,14 +404,21 @@ export default function App() {
     : cart.totalCount;
 
   const isOrderActive = isBanquetContext
-    ? banquetLeadOpen
+    ? activeServiceModal === 'brief'
     : activeSheet === 'order';
 
   const hasAnyOpenOverlay =
     activeSheet !== null ||
     activeServiceModal !== null ||
-    activeLegalModal !== null ||
-    banquetLeadOpen;
+    activeLegalModal !== null;
+
+  useOverlayHistory({
+    hasOverlay: hasAnyOpenOverlay,
+    isVkApp: vk.isVkApp,
+    vkModule: vk.vkModule,
+    onBackCloseOverlay: handleBackCloseOverlay,
+    onApplyDeepLink: handleApplyDeepLink,
+  });
 
   const isVkBanquetViewingHall =
     vk.vkModule === 'vk-banquet' && activeMode === 'hall';
@@ -354,8 +440,15 @@ export default function App() {
         onShareClick={() => void handleShareApp()}
       />
 
+      <OfflineIndicator />
+
       {vk.vkModule === 'web' && activeMode === 'hall' ? (
-        <VenueHero isDaytimeHookahTariff={schedule.isDaytimeHookahTariff} />
+        <VenueHero
+          isDaytimeHookahTariff={schedule.isDaytimeHookahTariff}
+          events={eventsFeed.events}
+          todaySchedule={eventsFeed.todaySchedule}
+          onOpenEvents={handleOpenEventsModal}
+        />
       ) : null}
 
       <ModeControls
@@ -372,32 +465,32 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleSelectMode('banquet')}
-              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#c5a059]/45 bg-[#1c212b] px-4 text-xs font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] sm:text-sm"
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] px-4 text-xs font-semibold text-[var(--accent-gold-strong)] transition-colors hover:border-[var(--accent-gold)] sm:text-sm"
             >
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <ArrowLeft
-                  className="h-4 w-4 shrink-0 text-[#c5a059]"
+                  className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
                 <span>Вернуться к банкетной смете</span>
               </span>
-              <span className="text-[11px] font-medium text-white/60 tabular-nums">
+              <span className="text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
                 {banquet.totals.totalCost.toLocaleString('ru-RU')} ₽
               </span>
             </button>
           ) : (
-            <div className="flex items-center justify-between gap-3 text-xs text-white/60">
+            <div className="flex items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
               <span className="truncate">
                 Калькулятор закрытия площадки и банкетного меню
               </span>
               <button
                 type="button"
                 onClick={() => handleSelectMode('hall')}
-                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 font-medium whitespace-nowrap text-[#f3e1b9]/90 transition-colors hover:text-[#f3e1b9]"
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 font-semibold whitespace-nowrap text-[var(--accent-gold-strong)] transition-colors hover:text-[var(--ink-primary)]"
               >
                 <span>Меню зала</span>
                 <ArrowRight
-                  className="h-3.5 w-3.5 text-[#c5a059]"
+                  className="h-3.5 w-3.5 text-[var(--accent-gold)]"
                   aria-hidden="true"
                 />
               </button>
@@ -426,7 +519,7 @@ export default function App() {
         ) : (
           <Suspense
             fallback={
-              <div className="mx-auto max-w-5xl px-4 py-10 text-center text-sm text-white/55 sm:px-6">
+              <div className="mx-auto max-w-5xl px-4 py-10 text-center text-sm text-[var(--ink-muted)] sm:px-6">
                 Загружаем банкетный калькулятор…
               </div>
             }
@@ -439,11 +532,7 @@ export default function App() {
               onMenuSearchChange={setBanquetMenuSearch}
               activeMenuCategory={banquetCategory}
               onMenuCategoryChange={setBanquetCategory}
-              onOpenLeadModal={() => {
-                setActiveSheet(null);
-                setActiveServiceModal(null);
-                setBanquetLeadOpen(true);
-              }}
+              onProceedToBooking={handleOpenEventBrief}
               onOpenNutritionTable={handleOpenBanquetNutritionTable}
               isVkBanquet={vk.vkModule === 'vk-banquet'}
               shareCopied={shareCopied}
@@ -468,7 +557,11 @@ export default function App() {
         activeMode={activeMode}
         vkModule={vk.vkModule}
         banquetTab={banquetTab}
-        activeSheet={banquetLeadOpen ? 'order' : activeSheet}
+        activeSheet={
+          isBanquetContext && activeServiceModal === 'brief'
+            ? 'order'
+            : activeSheet
+        }
         orderCount={activeOrderBadgeCount}
         shareCopied={shareCopied}
         onSelectMode={handleSelectMode}
@@ -480,7 +573,7 @@ export default function App() {
       <DesktopOrderFab
         orderCount={activeOrderBadgeCount}
         isActive={isOrderActive}
-        label={isBanquetContext ? 'Моя смета' : 'Мой выбор'}
+        label={isBanquetContext ? 'Оформить бронь' : 'Мой выбор'}
         onClick={() => handleOpenSheet('order')}
       />
 
@@ -502,17 +595,15 @@ export default function App() {
         onKitchenLockedAttempt={handleKitchenLockedAttempt}
       />
 
-      {banquetLeadOpen ? (
+      {activeServiceModal === 'brief' ? (
         <Suspense fallback={null}>
-          <BanquetLeadModal
+          <EventBriefModal
             isOpen={true}
             banquet={banquet}
             defaultGuestName={vk.user?.fullName || vk.user?.firstName || ''}
             vkModule={vk.vkModule}
-            isVkApp={vk.isVkApp}
-            shareCopied={shareCopied}
-            onShareClick={() => void handleShareApp()}
-            onClose={() => setBanquetLeadOpen(false)}
+            onOpenLegalModal={handleOpenLegalModal}
+            onClose={() => setActiveServiceModal(null)}
           />
         </Suspense>
       ) : null}
@@ -522,6 +613,23 @@ export default function App() {
           <NutritionTableModal
             isOpen={true}
             initialScope={nutritionInitialScope}
+            onClose={() => setActiveServiceModal(null)}
+          />
+        </Suspense>
+      ) : null}
+
+      {activeServiceModal === 'events' ? (
+        <Suspense fallback={null}>
+          <EventsModal
+            isOpen={true}
+            initialTab={eventsInitialTab}
+            events={eventsFeed.events}
+            weeklySchedule={eventsFeed.weeklySchedule}
+            todayDayIndex={eventsFeed.todayDayIndex}
+            onBookTable={() => {
+              setActiveServiceModal(null);
+              setActiveSheet('booking');
+            }}
             onClose={() => setActiveServiceModal(null)}
           />
         </Suspense>

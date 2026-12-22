@@ -273,14 +273,18 @@ export function DishDetailModal({
   const footerContent = isOutOfStock ? (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <p className="text-xs text-[#fca5a5]">Временно в стоп-листе</p>
-        <p className="text-sm font-semibold text-white/60">Нет в наличии</p>
+        <p className="text-xs text-[var(--status-closed)]">
+          Временно в стоп-листе
+        </p>
+        <p className="text-sm font-semibold text-[var(--ink-muted)]">
+          Нет в наличии
+        </p>
       </div>
 
       <button
         type="button"
         onClick={onClose}
-        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-white/[0.12] bg-[#171b22] px-5 text-sm font-semibold text-white/85 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9]"
+        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
       >
         Закрыть
       </button>
@@ -288,10 +292,10 @@ export function DishDetailModal({
   ) : hasVariants ? (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-[var(--ink-muted)]">
           {qty > 0 ? 'В вашем выборе' : 'Выберите вариант выше'}
         </p>
-        <p className="text-sm font-semibold text-[#f3e1b9] tabular-nums">
+        <p className="text-sm font-semibold text-[var(--accent-gold-strong)] tabular-nums">
           {qty > 0
             ? `${qty} порц.`
             : `от ${Math.min(...(item.variants?.map((v) => v.price) ?? [item.price])).toLocaleString('ru-RU')} ₽`}
@@ -301,7 +305,7 @@ export function DishDetailModal({
       <button
         type="button"
         onClick={onClose}
-        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-[#c5a059]/45 bg-[#171b22] px-5 text-sm font-semibold text-[#f3e1b9] transition-colors hover:border-[#c5a059] hover:bg-[#232936] active:scale-[0.99]"
+        className="flex min-h-[46px] min-w-[120px] items-center justify-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--bg-accent-soft)] active:scale-[0.99]"
       >
         Готово
       </button>
@@ -309,33 +313,33 @@ export function DishDetailModal({
   ) : (
     <div className="flex items-center justify-between gap-3">
       <div className="shrink-0">
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-[var(--ink-muted)]">
           {qty > 1 ? `Итого (${qty} шт.)` : 'Цена'}
         </p>
-        <p className="font-display text-3xl font-bold leading-none text-[#f3e1b9] tabular-nums">
+        <p className="font-display text-3xl font-bold leading-none text-[var(--accent-gold-strong)] tabular-nums">
           {lineTotal.toLocaleString('ru-RU')} ₽
         </p>
       </div>
 
       {isOrderLocked ? (
         qty > 0 ? (
-          <div className="flex items-center rounded-xl border border-white/[0.12] bg-[#171b22]">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]">
             <button
               type="button"
               onClick={() => cart.decrementKey(singleKey)}
               aria-label={`Убрать одну порцию: ${item.name}`}
-              className="flex h-12 w-12 items-center justify-center text-white/85 hover:text-[#f3e1b9]"
+              className="flex h-12 w-12 items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--accent-gold-strong)]"
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="min-w-[28px] text-center text-base font-semibold text-white tabular-nums">
+            <span className="min-w-[28px] text-center text-base font-semibold text-[var(--ink-primary)] tabular-nums">
               {qty}
             </span>
             <button
               type="button"
               onClick={() => onLockedOrderAttempt?.()}
               aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
-              className="flex h-12 w-12 items-center justify-center text-white/45 transition-colors hover:text-[#c5a059]"
+              className="flex h-12 w-12 items-center justify-center text-[var(--ink-subtle)] transition-colors hover:text-[var(--accent-gold)]"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -345,32 +349,35 @@ export function DishDetailModal({
             type="button"
             onClick={() => onLockedOrderAttempt?.()}
             aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel} по МСК`}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#171b22] px-4 text-sm font-semibold text-white/65 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] active:scale-[0.99]"
+            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] active:scale-[0.99]"
           >
-            <Lock className="h-4 w-4 shrink-0 text-[#c5a059]" aria-hidden="true" />
+            <Lock
+              className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+              aria-hidden="true"
+            />
             <span className="whitespace-nowrap">
               Кухня с {kitchenOpensAtLabel}
             </span>
           </button>
         )
       ) : qty > 0 ? (
-        <div className="flex items-center rounded-xl border border-[#c5a059]/45 bg-[#171b22]">
+        <div className="flex items-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)]">
           <button
             type="button"
             onClick={() => cart.decrementKey(singleKey)}
             aria-label={`Убрать одну порцию: ${item.name}`}
-            className="flex h-12 w-12 items-center justify-center text-white/85 transition-colors hover:text-[#f3e1b9] active:scale-95"
+            className="flex h-12 w-12 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-gold-strong)] active:scale-95"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="min-w-[28px] text-center text-base font-semibold text-white tabular-nums">
+          <span className="min-w-[28px] text-center text-base font-semibold text-[var(--ink-primary)] tabular-nums">
             {qty}
           </span>
           <button
             type="button"
             onClick={() => cart.addMenuItem(item)}
             aria-label={`Добавить ещё: ${item.name}`}
-            className="flex h-12 w-12 items-center justify-center text-[#f3e1b9] transition-colors hover:text-white active:scale-95"
+            className="flex h-12 w-12 items-center justify-center text-[var(--accent-gold-strong)] transition-colors hover:text-[var(--ink-primary)] active:scale-95"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -385,7 +392,7 @@ export function DishDetailModal({
               cart.addMenuItem(item);
             }
           }}
-          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-5 text-sm font-semibold text-[#111317] transition-opacity hover:opacity-95 active:scale-[0.99]"
+          className="lounge-gold-cta flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-opacity hover:opacity-95 active:scale-[0.99]"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">Добавить в выбор</span>
@@ -408,22 +415,22 @@ export function DishDetailModal({
       <div ref={swipeZoneRef} className="relative overflow-x-clip">
         {/* Compact prev / next & counter bar for swipe + desktop arrows */}
         {canNavigate ? (
-          <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
+          <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
             <button
               type="button"
               disabled={!hasPrev}
               onClick={() => goToRelative(-1)}
               aria-label="Предыдущая позиция"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171b22] text-white/80 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="min-w-0 text-center">
-              <p className="text-xs font-semibold text-[#f3e1b9] tabular-nums">
+              <p className="text-xs font-semibold text-[var(--accent-gold-strong)] tabular-nums">
                 {currentIndex + 1} / {totalCount}
               </p>
-              <p className="truncate text-[11px] text-white/45">
+              <p className="truncate text-[11px] text-[var(--ink-subtle)]">
                 Свайпайте влево или вправо
               </p>
             </div>
@@ -433,7 +440,7 @@ export function DishDetailModal({
               disabled={!hasNext}
               onClick={() => goToRelative(1)}
               aria-label="Следующая позиция"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171b22] text-white/80 transition-colors hover:border-[#c5a059]/45 hover:text-[#f3e1b9] disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)] disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -461,7 +468,7 @@ export function DishDetailModal({
               className="space-y-4"
             >
               {isOutOfStock ? (
-                <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#fca5a5]">
+                <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-closed)_35%,transparent)] bg-[var(--status-closed-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--status-closed)]">
                   Эта позиция временно находится в стоп-листе. Пожалуйста,
                   уточните актуальное наличие или похожую замену у официанта.
                 </div>
@@ -469,7 +476,7 @@ export function DishDetailModal({
 
               {item.image ? (
                 <div
-                  className="pointer-events-none select-none overflow-hidden rounded-xl border border-white/[0.08]"
+                  className="pointer-events-none select-none overflow-hidden rounded-xl border border-[var(--border-subtle)]"
                   aria-hidden="false"
                 >
                   <MenuImage
@@ -482,23 +489,23 @@ export function DishDetailModal({
               ) : null}
 
               {item.description ? (
-                <p className="text-sm leading-relaxed text-white/80">
+                <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {item.description}
                 </p>
               ) : null}
 
               {/* КБЖУ block shown in detail modal */}
               {item.nutrition ? (
-                <div className="rounded-xl border border-white/[0.08] bg-[#171b22] p-3.5">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-[#f3e1b9]">
+                    <p className="text-xs font-medium text-[var(--accent-gold-strong)]">
                       Пищевая ценность (
                       {item.variants && item.variants.length > 0
                         ? `на ${item.variants[0].label}`
                         : 'на порцию'}
                       )
                     </p>
-                    <span className="text-[11px] text-white/45">
+                    <span className="text-[11px] text-[var(--ink-subtle)]">
                       {item.sectionId === 'bar' ||
                       item.sectionId === 'beer' ||
                       item.sectionId === 'tea-coffee'
@@ -508,29 +515,35 @@ export function DishDetailModal({
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
-                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                      <p className="text-sm font-semibold text-white tabular-nums">
+                    <div className="rounded-lg bg-[var(--bg-elevated)] px-2 py-2">
+                      <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                         {item.nutrition.kcal}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/50">ккал</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                        ккал
+                      </p>
                     </div>
-                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                      <p className="text-sm font-semibold text-white tabular-nums">
+                    <div className="rounded-lg bg-[var(--bg-elevated)] px-2 py-2">
+                      <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                         {item.nutrition.protein} г
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/50">белки</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                        белки
+                      </p>
                     </div>
-                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                      <p className="text-sm font-semibold text-white tabular-nums">
+                    <div className="rounded-lg bg-[var(--bg-elevated)] px-2 py-2">
+                      <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                         {item.nutrition.fat} г
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/50">жиры</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                        жиры
+                      </p>
                     </div>
-                    <div className="rounded-lg bg-[#1c212b] px-2 py-2">
-                      <p className="text-sm font-semibold text-white tabular-nums">
+                    <div className="rounded-lg bg-[var(--bg-elevated)] px-2 py-2">
+                      <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                         {item.nutrition.carbs} г
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/50">
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
                         углеводы
                       </p>
                     </div>
@@ -540,13 +553,13 @@ export function DishDetailModal({
 
               {item.sectionId !== 'hookah' &&
               item.subCategoryId !== 'snacks-corkage' ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5 text-xs leading-relaxed text-white/70">
+                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
                   <Info
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a059]"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]"
                     aria-hidden="true"
                   />
                   <p>
-                    <span className="font-medium text-[#f3e1b9]">
+                    <span className="font-medium text-[var(--accent-gold-strong)]">
                       Аллергены и состав:
                     </span>{' '}
                     если у вас есть аллергия или непереносимость отдельных
@@ -559,7 +572,7 @@ export function DishDetailModal({
               {/* Price variants list if applicable */}
               {hasVariants && item.variants ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-white/55">
+                  <p className="text-xs font-medium text-[var(--ink-muted)]">
                     Выберите объём или тариф
                   </p>
                   {item.variants.map((variant) => {
@@ -571,19 +584,19 @@ export function DishDetailModal({
                     return (
                       <div
                         key={variant.label}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#171b22] px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5"
                       >
                         <div>
-                          <p className="text-sm font-medium text-white/90">
+                          <p className="text-sm font-medium text-[var(--ink-primary)]">
                             {variant.label}
                           </p>
-                          <p className="text-xs font-semibold text-[#f3e1b9] tabular-nums">
+                          <p className="text-xs font-semibold text-[var(--accent-gold-strong)] tabular-nums">
                             {variant.price.toLocaleString('ru-RU')} ₽
                           </p>
                         </div>
 
                         {isOutOfStock ? (
-                          <span className="text-xs font-medium text-[#fca5a5]">
+                          <span className="text-xs font-medium text-[var(--status-closed)]">
                             Нет в наличии
                           </span>
                         ) : isOrderLocked ? (
@@ -591,28 +604,28 @@ export function DishDetailModal({
                             type="button"
                             onClick={() => onLockedOrderAttempt?.()}
                             aria-label={`Кухня принимает заказы с ${kitchenOpensAtLabel}`}
-                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-[#1c212b] text-white/50 transition-colors hover:border-[#c5a059]/45 hover:text-[#c5a059]"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold)]"
                           >
                             <Lock className="h-4 w-4" aria-hidden="true" />
                           </button>
                         ) : vQty > 0 ? (
-                          <div className="flex items-center rounded-xl border border-[#c5a059]/35 bg-[#1c212b]">
+                          <div className="flex items-center rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)]">
                             <button
                               type="button"
                               onClick={() => cart.decrementKey(vKey)}
                               aria-label={`Уменьшить ${item.name} ${variant.label}`}
-                              className="flex h-10 w-10 items-center justify-center text-white/80 hover:text-[#f3e1b9]"
+                              className="flex h-10 w-10 items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--accent-gold-strong)]"
                             >
                               <Minus className="h-4 w-4" aria-hidden="true" />
                             </button>
-                            <span className="min-w-[24px] text-center text-sm font-semibold text-white tabular-nums">
+                            <span className="min-w-[24px] text-center text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
                               {vQty}
                             </span>
                             <button
                               type="button"
                               onClick={() => cart.addMenuItem(item, variant)}
                               aria-label={`Добавить ${item.name} ${variant.label}`}
-                              className="flex h-10 w-10 items-center justify-center text-[#f3e1b9] hover:text-white"
+                              className="flex h-10 w-10 items-center justify-center text-[var(--accent-gold-strong)] hover:text-[var(--ink-primary)]"
                             >
                               <Plus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -621,7 +634,7 @@ export function DishDetailModal({
                           <button
                             type="button"
                             onClick={() => cart.addMenuItem(item, variant)}
-                            className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#c5a059] to-[#9a7432] px-3.5 text-xs font-semibold text-[#111317] transition-opacity hover:opacity-95"
+                            className="lounge-gold-cta flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-opacity hover:opacity-95"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Добавить</span>

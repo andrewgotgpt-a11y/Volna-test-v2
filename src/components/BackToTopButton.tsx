@@ -49,14 +49,17 @@ export function BackToTopButton({ hidden = false }: BackToTopButtonProps) {
       aria-label="Вернуться к оглавлению меню"
       aria-hidden={!showButton}
       tabIndex={showButton ? 0 : -1}
-      className={`fixed right-4 bottom-[calc(4.4rem+env(safe-area-inset-bottom,0px))] z-30 flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#c5a059]/40 bg-[#1c212b]/92 px-3.5 py-2 text-xs font-semibold text-[#f3e1b9] shadow-lg shadow-black/40 backdrop-blur-md transition-[opacity,transform] duration-200 ease-out will-change-transform hover:border-[#c5a059]/75 hover:bg-[#232936] active:scale-95 md:right-6 md:bottom-[5.25rem] ${
+      className={`fixed right-4 bottom-[calc(4.4rem+env(safe-area-inset-bottom,0px))] z-[var(--z-sticky)] flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-elevated)]/92 px-3.5 py-2 text-xs font-semibold text-[var(--accent-gold-strong)] shadow-[var(--shadow-float)] backdrop-blur-md transition-[opacity,transform] duration-200 ease-out will-change-transform hover:bg-[var(--bg-surface)] active:scale-95 md:right-6 md:bottom-[5.25rem] ${
         showButton
           ? 'pointer-events-auto translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-3 opacity-0'
       }`}
     >
-      <ArrowUp className="h-4 w-4 shrink-0 text-[#c5a059]" aria-hidden="true" />
-      <span className="whitespace-nowrap">К оглавлению</span>
+      <ArrowUp
+        className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+        aria-hidden="true"
+      />
+      <span className="whitespace-nowrap">Наверх</span>
     </button>
   );
 }
