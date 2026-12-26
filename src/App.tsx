@@ -39,9 +39,16 @@ import type { BanquetCategoryId, BanquetTab } from './types/banquet';
 import type { EventsModalTab } from './types/events';
 import type { MenuSectionId } from './types/menu';
 
+import type { QuickEstimateHandoffData } from './types/brief';
+
 const BanquetView = lazy(() =>
   import('./features/banquet/BanquetView').then((m) => ({
     default: m.BanquetView,
+  })),
+);
+const QuickEstimateModal = lazy(() =>
+  import('./features/banquet/QuickEstimateModal').then((m) => ({
+    default: m.QuickEstimateModal,
   })),
 );
 const EventBriefModal = lazy(() =>
@@ -119,6 +126,8 @@ export default function App() {
   const [banquetMenuSearch, setBanquetMenuSearch] = useState('');
   const [banquetCategory, setBanquetCategory] =
     useState<BanquetCategoryId>('salads');
+  const [briefHandoff, setBriefHandoff] =
+    useState<QuickEstimateHandoffData | null>(null);
   const [kitchenToastVisible, setKitchenToastVisible] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const kitchenToastTimerRef = useRef<number | null>(null);
@@ -345,12 +354,29 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenQuickEstimate = useCallback(() => {
+    trackMetrikaGoal('banquet_quick_estimate_open');
+    setActiveSheet(null);
+    setActiveLegalModal(null);
+    setActiveServiceModal('quick_estimate');
+  }, []);
+
   const handleOpenEventBrief = useCallback(() => {
     trackMetrikaGoal('event_brief_open');
+    setBriefHandoff(null);
     setActiveSheet(null);
     setActiveLegalModal(null);
     setActiveServiceModal('brief');
   }, []);
+
+  const handleUpgradeQuickToBrief = useCallback(
+    (handoff: QuickEstimateHandoffData) => {
+      trackMetrikaGoal('banquet_quick_to_brief_upgrade');
+      setBriefHandoff(handoff);
+      setActiveServiceModal('brief');
+    },
+    [],
+  );
 
   const handleApplyDeepLink = useCallback(
     (link: ParsedDeepLink) => {
@@ -532,6 +558,7 @@ export default function App() {
               onMenuSearchChange={setBanquetMenuSearch}
               activeMenuCategory={banquetCategory}
               onMenuCategoryChange={setBanquetCategory}
+              onOpenQuickEstimate={handleOpenQuickEstimate}
               onProceedToBooking={handleOpenEventBrief}
               onOpenNutritionTable={handleOpenBanquetNutritionTable}
               isVkBanquet={vk.vkModule === 'vk-banquet'}
@@ -595,13 +622,33 @@ export default function App() {
         onKitchenLockedAttempt={handleKitchenLockedAttempt}
       />
 
+      {activeServiceModal === 'quick_estimate' ? (
+        <Suspense fallback={null}>
+          <QuickEstimateModal
+            isOpen={true}
+            banquet={banquet}
+            defaultGuestName={vk.user?.fullName || vk.user?.firstName || ''}
+            vkModule={vk.vkModule}
+            onOpenLegalModal={handleOpenLegalModal}
+            onUpgradeToFullBrief={handleUpgradeQuickToBrief}
+            onClose={() => setActiveServiceModal(null)}
+          />
+        </Suspense>
+      ) : null}
+
       {activeServiceModal === 'brief' ? (
         <Suspense fallback={null}>
           <EventBriefModal
             isOpen={true}
             banquet={banquet}
             defaultGuestName={vk.user?.fullName || vk.user?.firstName || ''}
+            initialHandoff={briefHandoff}
             vkModule={vk.vkModule}
+            onOpenBanquetMenu={() => {
+              setActiveServiceModal(null);
+              setActiveMode('banquet');
+              setBanquetTab('menu');
+            }}
             onOpenLegalModal={handleOpenLegalModal}
             onClose={() => setActiveServiceModal(null)}
           />

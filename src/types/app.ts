@@ -35,6 +35,7 @@ export type ServiceModalType =
   | 'events'
   | 'pwa'
   | 'game'
+  | 'quick_estimate'
   | 'brief'
   | null;
 

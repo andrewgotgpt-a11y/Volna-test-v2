@@ -6,18 +6,12 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  ClipboardList,
-  Clock,
   Copy,
   CreditCard,
-  Flame,
-  Link2,
   Loader2,
   MapPin,
   MessageCircle,
-  Mic,
   Phone,
-  RefreshCw,
   RotateCcw,
   Send,
   Sparkles,
@@ -25,8 +19,14 @@ import {
   Wine,
 } from 'lucide-react';
 import { SheetModal } from '../../components/SheetModal';
-import { PHONE_TEL, TG_MANAGER, VK_MANAGER } from '../../config/appConfig';
-import { BANQUET_FORMATS, BANQUET_PRESETS } from '../../data/banquetMenu';
+import { PHONE_TEL, TG_MANAGER } from '../../config/appConfig';
+import {
+  BANQUET_FORMATS,
+  BANQUET_MAX_GUESTS,
+  BANQUET_MIN_GUESTS,
+  BANQUET_OCCASIONS,
+  BANQUET_PRESETS,
+} from '../../data/banquetMenu';
 import {
   analyzeEventBriefWithGemini,
   formatAiPlanPlainText,
@@ -34,70 +34,103 @@ import {
 } from '../../services/api';
 import type { LegalModalType, VkAppModule } from '../../types/app';
 import {
-  BRIEF_ALCOHOL_DELIVERY_OPTIONS,
+  BRIEF_ALCOHOL_CARE_CHECKLIST,
   BRIEF_ALCOHOL_OPTIONS,
+  BRIEF_BOTTLE_SERVING_OPTIONS,
   BRIEF_CLOSURE_OPTIONS,
-  BRIEF_COCKTAILS_OPTIONS,
-  BRIEF_EQUIPMENT_OPTIONS,
-  BRIEF_GLASSWARE_OPTIONS,
+  BRIEF_EQUIPMENT_SOURCE_OPTIONS,
+  BRIEF_EXTRA_BAR_POLICY_OPTIONS,
+  BRIEF_FOOD_SERVING_OPTIONS,
   BRIEF_HOOKAH_OPTIONS,
-  BRIEF_KARAOKE_OPTIONS,
-  BRIEF_WELCOME_OPTIONS,
+  BRIEF_OWN_FOOD_CHECKLIST,
+  BRIEF_PAYMENT_OPTIONS,
+  BRIEF_PROGRAM_ELEMENTS,
+  BRIEF_READINESS_OPTIONS,
+  BRIEF_SEATING_PLAN_OPTIONS,
+  CONTACT_CHANNEL_OPTIONS,
+  GUEST_RANGE_CHIPS,
   INITIAL_EVENT_BRIEF_STATE,
   type BriefClosureFormat,
   type EventBriefAiPlan,
   type EventBriefEstimateSummary,
   type EventBriefFormState,
   type EventBriefPayload,
+  type QuickEstimateHandoffData,
 } from '../../types/brief';
 import { trackMetrikaGoal } from '../../utils/analytics';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { getVenueScheduleStatus } from '../../utils/schedule';
+import { BanquetCalendar } from './BanquetCalendar';
 import { formatRuDate, type BanquetApi } from './useBanquetState';
-
-function getTodayIsoMoscow(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Moscow',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
 
 interface EventBriefModalProps {
   isOpen: boolean;
   banquet: BanquetApi;
   defaultGuestName?: string;
+  initialHandoff?: QuickEstimateHandoffData | null;
   vkModule: VkAppModule;
+  onOpenBanquetMenu?: () => void;
   onOpenLegalModal: (modal: Exclude<LegalModalType, null>) => void;
   onClose: () => void;
 }
 
-const DRAFT_STORAGE_KEY = 'volna_event_brief_draft_v1';
+const DRAFT_STORAGE_KEY = 'volna_event_brief_draft_v3';
 
-const BRIEF_STEPS = [
-  { id: 0, short: 'База', title: 'Блок 1. Базовая информация и контакты', icon: CalendarDays },
-  { id: 1, short: 'Зал', title: 'Блок 2. Зонирование и рассадка', icon: MapPin },
-  { id: 2, short: 'Тайминг', title: 'Блок 3. Тайминг («Время — Событие»)', icon: Clock },
-  { id: 3, short: 'Бар и еда', title: 'Блок 4. Бар, алкоголь, посуда и еда', icon: Wine },
-  { id: 4, short: 'Кальяны', title: 'Блок 5. Кальяны', icon: Flame },
-  { id: 5, short: 'Техника', title: 'Блок 6. Техника, программа и подрядчики', icon: Mic },
-  { id: 6, short: 'Финал', title: 'Блок 7. Финансы и согласование', icon: CreditCard },
+const QUIZ_STEPS = [
+  {
+    id: 0,
+    short: 'Дата и зал',
+    title: 'Дата и пространство',
+    subtitle: 'Базовые вводные, чтобы подобрать идеальную посадку под вашу компанию.',
+    icon: MapPin,
+  },
+  {
+    id: 1,
+    short: 'Кухня',
+    title: 'Рассадка и кухня',
+    subtitle: 'Продумаем подачу заранее, чтобы блюда появлялись на столах точно в срок и без суеты.',
+    icon: UtensilsCrossed,
+  },
+  {
+    id: 2,
+    short: 'Бар',
+    title: 'Бар, напитки и кальяны',
+    subtitle: 'Подготовим нужный запас льда, охладим напитки и настроим комфортные правила счёта.',
+    icon: Wine,
+  },
+  {
+    id: 3,
+    short: 'Программа',
+    title: 'Программа, техника и атмосфера',
+    subtitle: 'Отметьте всё, что планируете на вечер — проверим звук, свет и тайминг заранее.',
+    icon: Sparkles,
+  },
+  {
+    id: 4,
+    short: 'Контакт',
+    title: 'Контакт и статус запроса',
+    subtitle: 'Последний штрих — зафиксируем, с кем держать связь и на каком этапе вы сейчас.',
+    icon: CreditCard,
+  },
 ] as const;
 
-function formatDateRu(isoDate: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
-    return isoDate || 'Не указана';
-  }
-  const [y, m, d] = isoDate.split('-');
-  return `${d}.${m}.${y}`;
+const TIME_SLOTS = [
+  '16:00 – 22:00',
+  '17:00 – 23:00',
+  '18:00 – 00:00',
+  '19:00 – 01:00',
+  'Пока не решили',
+] as const;
+
+function buildBriefId(): string {
+  const randomDigits = Math.floor(1000 + Math.random() * 9000);
+  return `#BR-${randomDigits}`;
 }
 
-function buildTimeRangeFromBanquet(startTime: string, durationHours: number): string {
+function buildTimeRangeFromBanquet(
+  startTime: string,
+  durationHours: number,
+): string {
   const [hhRaw, mmRaw] = startTime.split(':');
   const startH = Number(hhRaw);
   const startM = Number(mmRaw);
@@ -120,16 +153,42 @@ function mapBanquetFormatToBrief(
 function createPrefilledState(
   banquet: BanquetApi,
   defaultGuestName = '',
+  handoff?: QuickEstimateHandoffData | null,
 ): EventBriefFormState {
   const { state } = banquet;
-  return {
+  const clampedGuests = Math.min(BANQUET_MAX_GUESTS, state.guests);
+  const base: EventBriefFormState = {
     ...INITIAL_EVENT_BRIEF_STATE,
-    eventName: state.occasion ? state.occasion : '',
+    eventName: state.occasion || 'День рождения',
+    dateUndecided: !state.selectedDate,
     eventDate: state.selectedDate || '',
     eventTimeRange: buildTimeRangeFromBanquet(state.startTime, state.hours),
-    guestsCount: state.guests ? `${state.guests} чел.` : '',
-    decisionMaker: defaultGuestName.trim(),
+    guestsUndecided: false,
+    guestsCount: `${clampedGuests} чел.`,
     closureFormat: mapBanquetFormatToBrief(state.format),
+    kitchenChoice: state.kitchenMode === 'custom' ? 'custom' : 'preset',
+    contactName: defaultGuestName.trim(),
+  };
+
+  if (!handoff) {
+    return base;
+  }
+
+  const hGuests = Math.min(BANQUET_MAX_GUESTS, handoff.guests);
+  return {
+    ...base,
+    eventName: handoff.occasion || base.eventName,
+    dateUndecided: handoff.dateUndecided || !handoff.dateIso,
+    eventDate: handoff.dateIso || '',
+    guestsUndecided: handoff.guestsUndecided,
+    guestsCount: handoff.guestsUndecided ? 'Пока сложно сказать' : `${hGuests} чел.`,
+    closureFormat:
+      !handoff.guestsUndecided && hGuests > 35
+        ? 'Полное закрытие (1 и 2 этаж)'
+        : mapBanquetFormatToBrief(state.format),
+    contactName: handoff.contactName || base.contactName,
+    contactValue: handoff.contactValue || '',
+    preferredContactChannel: handoff.preferredChannel,
   };
 }
 
@@ -145,8 +204,14 @@ function readStoredDraft(): EventBriefFormState | null {
     return {
       ...INITIAL_EVENT_BRIEF_STATE,
       ...parsed,
-      equipmentNeeds: Array.isArray(parsed.equipmentNeeds)
-        ? parsed.equipmentNeeds.filter((v): v is string => typeof v === 'string')
+      ownFoodChecklist: Array.isArray(parsed.ownFoodChecklist)
+        ? parsed.ownFoodChecklist.filter((v): v is string => typeof v === 'string')
+        : [],
+      alcoholCareOptions: Array.isArray(parsed.alcoholCareOptions)
+        ? parsed.alcoholCareOptions.filter((v): v is string => typeof v === 'string')
+        : ['prechill'],
+      programElements: Array.isArray(parsed.programElements)
+        ? parsed.programElements.filter((v): v is string => typeof v === 'string')
         : [],
       rulesConfirmed: Boolean(parsed.rulesConfirmed),
       consent152fz: Boolean(parsed.consent152fz),
@@ -156,45 +221,157 @@ function readStoredDraft(): EventBriefFormState | null {
   }
 }
 
-function buildBriefId(): string {
-  const randomDigits = Math.floor(1000 + Math.random() * 9000);
-  return `#BR-${randomDigits}`;
+function parseGuestsNumber(raw: string, fallback: number): number {
+  const match = raw.match(/\d+/);
+  if (!match) return Math.min(BANQUET_MAX_GUESTS, fallback);
+  const parsed = Number(match[0]);
+  return Number.isFinite(parsed) && parsed >= BANQUET_MIN_GUESTS
+    ? Math.min(BANQUET_MAX_GUESTS, parsed)
+    : Math.min(BANQUET_MAX_GUESTS, fallback);
 }
 
-function parseNumericGuestEstimate(value: string): number {
-  const matches = value.match(/\d+/g);
-  if (!matches || matches.length === 0) return 0;
-  return Math.max(...matches.map((n) => Number(n) || 0));
+function collectPendingClarifications(form: EventBriefFormState): string[] {
+  const list: string[] = [];
+
+  if (form.dateUndecided || !form.eventDate) {
+    list.push('Дата мероприятия (пока не выбрана)');
+  }
+  if (form.eventTimeRange === 'Пока не решили' || !form.eventTimeRange.trim()) {
+    list.push('Точное время начала и финала');
+  }
+  if (form.guestsUndecided) {
+    list.push('Примерное количество гостей (пока сложно сказать)');
+  }
+  if (form.closureFormat === 'Посоветуйте, как лучше') {
+    list.push('Выбор этажа / формата закрытия площадки');
+  }
+  if (
+    form.seatingPlan === 'Пока не решили' ||
+    form.seatingPlan === 'Нужен совет менеджера'
+  ) {
+    list.push(`План рассадки (${form.seatingPlan})`);
+  }
+  if (form.foodServingStyle === 'Пока не определились') {
+    list.push('Формат подачи блюд');
+  }
+  if (form.kitchenChoice === 'chef_help') {
+    list.push('Подбор банкетного меню с шефом / менеджером');
+  }
+  if (
+    (form.foodServingStyle === 'Свой кейтеринг' || form.hasOwnCakeOrFood) &&
+    form.ownFoodChecklist.includes('Уточним ближе к дате')
+  ) {
+    list.push('Детали по своему торту / кейтерингу');
+  }
+  if (form.alcoholFormat === 'Интересуюсь ценами и условиями') {
+    list.push('Формат алкоголя (бар или свой с пробковым сбором)');
+  } else if (
+    form.alcoholFormat === 'Свой алкоголь' ||
+    form.alcoholFormat === 'Комбинированный вариант'
+  ) {
+    if (form.alcoholBottleServing === 'Пока не решили') {
+      list.push('Подача бутылок своего алкоголя (сразу на столы или доносить)');
+    }
+  }
+  if (form.hookahFormat === 'Пока не решили') {
+    list.push('Формат кальянов');
+  }
+  if (form.extraBarOrdersPolicy === 'Обсудим с менеджером') {
+    list.push('Правила доп. заказов гостей на баре');
+  }
+  if (
+    form.programElements.length === 0 ||
+    form.programElements.includes('Пока ничего / не решили')
+  ) {
+    list.push('Программа вечера и техника');
+  } else if (
+    form.equipmentSource === 'Пока не уточняли' &&
+    form.programElements.some((el) =>
+      ['Ведущий', 'Диджей', 'Караоке', 'Проектор (видео / фото)'].includes(el),
+    )
+  ) {
+    list.push('Чьё оборудование используют подрядчики (Волны или своё)');
+  }
+  if (form.paymentMethod === 'Решим позже') {
+    list.push('Способ оплаты (наличные/перевод или счёт юрлицу)');
+  }
+
+  return list;
 }
 
-function buildAnswersSummary(form: EventBriefFormState): string {
+function buildCombinedDecisionMaker(form: EventBriefFormState): string {
+  const parts = [
+    form.contactName.trim(),
+    form.contactValue.trim(),
+    form.preferredContactChannel ? `(${form.preferredContactChannel})` : '',
+  ].filter(Boolean);
+  return parts.join(' · ') || 'Не указано';
+}
+
+function buildOwnFoodSummary(form: EventBriefFormState): string {
+  const active =
+    form.foodServingStyle === 'Свой кейтеринг' || form.hasOwnCakeOrFood;
+  if (!active) {
+    return `Кухня площадки (${form.foodServingStyle})`;
+  }
+  const parts = [
+    form.foodServingStyle,
+    form.hasOwnCakeOrFood ? 'свой торт / еда' : '',
+    form.ownFoodChecklist.length > 0 ? form.ownFoodChecklist.join(', ') : '',
+    form.foodCateringCake.trim(),
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
+
+function buildAnswersSummary(
+  form: EventBriefFormState,
+  pendingClarification: string[],
+): string {
+  const dateDisplay =
+    form.dateUndecided || !form.eventDate
+      ? 'Дата ещё не выбрана'
+      : formatRuDate(form.eventDate);
+
+  const hasOwnAlcohol =
+    form.alcoholFormat === 'Свой алкоголь' ||
+    form.alcoholFormat === 'Комбинированный вариант';
+
+  const careLabels = BRIEF_ALCOHOL_CARE_CHECKLIST.filter((c) =>
+    form.alcoholCareOptions.includes(c.id),
+  ).map((c) => c.label);
+
   const lines = [
-    `1. Название мероприятия / компании: ${form.eventName.trim() || 'Не указано'}`,
-    `2. Дата мероприятия: ${formatDateRu(form.eventDate)}`,
-    `3. Время проведения (гости): ${form.eventTimeRange.trim() || 'Не указано'}`,
-    `4. Время заезда организаторов / подрядчиков: ${form.setupArrivalTime.trim() || 'Не указано'}`,
-    `5. Количество гостей: ${form.guestsCount.trim() || 'Не указано'}`,
-    `6. Ответственное лицо на площадке (ЛПР): ${form.decisionMaker.trim() || 'Не указано'}`,
-    `7. Формат закрытия площадки: ${form.closureFormat}`,
-    `8. Пожелания по рассадке и использованию этажей: ${form.seatingWishes.trim() || 'Не указано'}`,
-    `9. Декор и фотозона: ${form.decorAndPhotozone.trim() || 'Не указано'}`,
-    `10. Велком-дринк и обслуживание на входе: ${form.welcomeDrink}`,
-    `11. Официальная часть и ключевые точки программы: ${form.programTimeline.trim() || 'Не указано'}`,
-    `12. Алкоголь на мероприятии: ${form.alcoholFormat}`,
-    `13. Когда привезут свой алкоголь: ${form.alcoholDeliveryTiming}`,
-    `14. Коктейли из алкоголя гостей: ${form.guestAlcoholCocktails}`,
-    `15. Предзаказ соков и газировки: ${form.drinksPreorder.trim() || 'Не указано'}`,
-    `16. Посуда (стекло / пластик): ${form.glasswareFormat}`,
-    `17. Еда, кейтеринг и торт: ${form.foodCateringCake.trim() || 'Не указано'}`,
-    `18. Формат заказа и оплаты кальянов: ${form.hookahFormat}`,
-    `19. Лимит по кальянам и некурящие зоны: ${form.hookahLimitAndZones.trim() || 'Не указано'}`,
-    `20. Подрядчики (ведущий, DJ, фотограф): ${form.contractors.trim() || 'Не указано'}`,
-    `21. Оборудование и музыка: ${form.equipmentNeeds.length > 0 ? form.equipmentNeeds.join(', ') : 'Не указано'}`,
-    `22. Караоке или доп. активности: ${form.karaokeOrExtra}`,
-    `23. Когда пришлют плейлист и медиаматериалы: ${form.playlistDeadline.trim() || 'Не указано'}`,
-    `24. Способ оплаты и реквизиты: ${form.paymentAndRequisites.trim() || 'Не указано'}`,
-    `25. Подтверждение правил (строго 18+) и единого ЛПР: ${form.rulesConfirmed ? 'Да, подтверждено' : 'Нет'}`,
-  ];
+    `1. Повод / название: ${form.eventName.trim() || 'Не указано'} (строго 18+)`,
+    `2. Статус запроса: ${form.readinessStage}`,
+    `3. Дата и время: ${dateDisplay} · ${form.eventTimeRange.trim() || 'Пока не решили'}`,
+    `4. Гости: ${form.guestsUndecided ? 'Пока сложно сказать' : form.guestsCount.trim() || 'Не указано'}`,
+    `5. Зона площадки: ${form.closureFormat}`,
+    `6. Главный контакт (ЛПР): ${buildCombinedDecisionMaker(form)}`,
+    `7. План рассадки: ${form.seatingPlan}${form.seatingWishes.trim() ? ` (${form.seatingWishes.trim()})` : ''}`,
+    `8. Подача еды и торт: ${buildOwnFoodSummary(form)}`,
+    `9. VIP / именинник / аллергии: ${form.hasVipOrAllergies ? form.vipOrAllergies.trim() || 'Есть нюансы (уточним)' : 'Нет'}`,
+    `10. Алкоголь: ${form.alcoholFormat}`,
+    `11. Забота о напитках: ${hasOwnAlcohol ? (careLabels.length > 0 ? careLabels.join('; ') : 'Без доп. отметок') : 'По бару заведения'}`,
+    `12. Подача бутылок: ${hasOwnAlcohol ? form.alcoholBottleServing : 'Не актуально'}`,
+    `13. Кальяны: ${form.hookahFormat}${form.hookahLimitAndZones.trim() ? ` (${form.hookahLimitAndZones.trim()})` : ''}`,
+    `14. Доп. заказы гостей на баре: ${form.extraBarOrdersPolicy}`,
+    `15. Программа вечера: ${form.programElements.length > 0 ? form.programElements.join(', ') : 'Пока ничего / не решили'}`,
+    `16. Техника и подрядчики: ${form.equipmentSource}${form.contractorHospitality ? ' · Нужно питание/зона отдыха для подрядчиков' : ''}${form.setupArrivalTime.trim() ? ` · Заезд: ${form.setupArrivalTime.trim()}` : ''}`,
+    `17. Декор и фотозона: ${form.programElements.includes('Свой декор / фотозона') ? form.decorAndPhotozone.trim() || 'Планируется (детали уточним)' : 'Без своего декора'}`,
+    `18. Способ оплаты: ${form.paymentMethod}${form.paymentMethod === 'По счёту от юрлица' && form.paymentAndRequisites.trim() ? ` (${form.paymentAndRequisites.trim()})` : ''}`,
+    form.additionalWishes.trim()
+      ? `19. Пожелания и вопросы: ${form.additionalWishes.trim()}`
+      : '',
+  ].filter(Boolean);
+
+  if (pendingClarification.length > 0) {
+    lines.push(
+      '',
+      '⚠️ ДОУТОЧНИТЬ У ЗАКАЗЧИКА:',
+      ...pendingClarification.map((item) => `• ${item}`),
+    );
+  }
+
   return lines.join('\n');
 }
 
@@ -202,63 +379,143 @@ export function EventBriefModal({
   isOpen,
   banquet,
   defaultGuestName = '',
+  initialHandoff = null,
   vkModule,
+  onOpenBanquetMenu,
   onOpenLegalModal,
   onClose,
 }: EventBriefModalProps) {
   const [step, setStep] = useState(0);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [form, setForm] = useState<EventBriefFormState>(() => {
-    return readStoredDraft() ?? createPrefilledState(banquet, defaultGuestName);
+    if (initialHandoff) {
+      return createPrefilledState(banquet, defaultGuestName, initialHandoff);
+    }
+    return (
+      readStoredDraft() ?? createPrefilledState(banquet, defaultGuestName, null)
+    );
   });
-  const [hasExistingDraft, setHasExistingDraft] = useState<boolean>(
-    () => readStoredDraft() !== null,
-  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitStage, setSubmitStage] = useState<'idle' | 'ai' | 'sending'>('idle');
-  const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [submitStage, setSubmitStage] = useState<'idle' | 'ai' | 'sending'>(
+    'idle',
+  );
   const [aiPlan, setAiPlan] = useState<EventBriefAiPlan | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiCopied, setAiCopied] = useState(false);
   const [bookingCopied, setBookingCopied] = useState(false);
   const [submittedInfo, setSubmittedInfo] = useState<{
     briefId: string;
     eventName: string;
     eventDateFormatted: string;
-    formatLabel: string;
-    guestsCount: string;
     totalCost: number;
     prepay: number;
+    pendingCount: number;
+    isPriceInquiry: boolean;
     fullBookingText: string;
     telegramPrefillText: string;
   } | null>(null);
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [prefillAppliedToast, setPrefillAppliedToast] = useState(false);
 
-  const lastPayloadRef = useRef<EventBriefPayload | null>(null);
   const topAnchorRef = useRef<HTMLDivElement | null>(null);
-  const todayIso = useMemo(() => getTodayIsoMoscow(), []);
 
-  // Build live calculator estimate summary attached to the unified booking
+  useEffect(() => {
+    if (!initialHandoff) return;
+    const hGuests = Math.min(BANQUET_MAX_GUESTS, initialHandoff.guests);
+    setForm((prev) => ({
+      ...prev,
+      eventName: initialHandoff.occasion || prev.eventName,
+      dateUndecided: initialHandoff.dateUndecided || !initialHandoff.dateIso,
+      eventDate: initialHandoff.dateIso || '',
+      guestsUndecided: initialHandoff.guestsUndecided,
+      guestsCount: initialHandoff.guestsUndecided
+        ? 'Пока сложно сказать'
+        : `${hGuests} чел.`,
+      closureFormat:
+        !initialHandoff.guestsUndecided && hGuests > 35
+          ? 'Полное закрытие (1 и 2 этаж)'
+          : prev.closureFormat,
+      contactName: initialHandoff.contactName || prev.contactName,
+      contactValue: initialHandoff.contactValue || prev.contactValue,
+      preferredContactChannel: initialHandoff.preferredChannel,
+    }));
+  }, [initialHandoff]);
+
+  useEffect(() => {
+    if (!isOpen || submittedInfo) return;
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(form));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [form, isOpen, submittedInfo]);
+
+  const updateField = useCallback(
+    <K extends keyof EventBriefFormState>(
+      key: K,
+      value: EventBriefFormState[K],
+    ) => {
+      setErrorMessage(null);
+      setForm((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
+
+  const toggleStringInArray = useCallback(
+    (
+      key: 'ownFoodChecklist' | 'alcoholCareOptions' | 'programElements',
+      value: string,
+    ) => {
+      setForm((prev) => {
+        const current = prev[key];
+        if (key === 'programElements' && value === 'Пока ничего / не решили') {
+          return {
+            ...prev,
+            programElements: current.includes(value) ? [] : [value],
+          };
+        }
+        const cleaned =
+          key === 'programElements'
+            ? current.filter((item) => item !== 'Пока ничего / не решили')
+            : current;
+        const next = cleaned.includes(value)
+          ? cleaned.filter((item) => item !== value)
+          : [...cleaned, value];
+        return { ...prev, [key]: next };
+      });
+    },
+    [],
+  );
+
+  const pendingClarifications = useMemo(
+    () => collectPendingClarifications(form),
+    [form],
+  );
+
+  const numericGuests = useMemo(
+    () => parseGuestsNumber(form.guestsCount, banquet.state.guests),
+    [form.guestsCount, banquet.state.guests],
+  );
+
   const estimateSummary = useMemo<EventBriefEstimateSummary>(() => {
     const { state, totals } = banquet;
     const formatMeta =
       BANQUET_FORMATS.find((f) => f.id === state.format) ?? BANQUET_FORMATS[0];
     const presetMeta =
-      BANQUET_PRESETS.find((p) => p.id === state.presetId) ?? BANQUET_PRESETS[1];
+      BANQUET_PRESETS.find((p) => p.id === state.presetId) ??
+      BANQUET_PRESETS[1];
 
     const kitchenSummary =
-      state.kitchenMode === 'preset'
-        ? `Ориентир «${presetMeta.title}» (~${presetMeta.pricePerGuest.toLocaleString('ru-RU')} ₽/гость)`
-        : totals.selectedLines.length > 0
-          ? `Собранное меню (${totals.customItemsCount} порц.)`
-          : 'Меню уточним с менеджером (0 ₽)';
+      form.kitchenChoice === 'chef_help'
+        ? 'Подбор меню с шефом / менеджером'
+        : state.kitchenMode === 'preset'
+          ? `Ориентир «${presetMeta.title}» (~${presetMeta.pricePerGuest.toLocaleString('ru-RU')} ₽/гость)`
+          : totals.selectedLines.length > 0
+            ? `Собранное меню (${totals.customItemsCount} порц.)`
+            : 'Меню уточним с менеджером';
 
     const selectedItems =
-      state.kitchenMode === 'custom' && totals.selectedLines.length > 0
+      state.kitchenMode === 'custom'
         ? totals.selectedLines.map((line) => ({
             name: line.item.name,
-            weight: line.item.weight || '',
+            weight: line.item.weight,
             price: line.item.price,
             quantity: line.quantity,
             lineTotal: line.lineTotal,
@@ -270,15 +527,17 @@ export function EventBriefModal({
         ? selectedItems
             .map(
               (line, idx) =>
-                `${idx + 1}. ${line.name} × ${line.quantity} — ${line.lineTotal.toLocaleString('ru-RU')} ₽`,
+                `${idx + 1}. ${line.name}${line.weight ? ` (${line.weight})` : ''} × ${line.quantity} — ${line.lineTotal.toLocaleString('ru-RU')} ₽`,
             )
             .join('\n')
         : '';
 
+    const estimateText = banquet.formatEstimateText('#СМЕТА');
+
     return {
       formatLabel: formatMeta.title,
       hours: state.hours,
-      guests: state.guests,
+      guests: numericGuests,
       baseRent: totals.baseRent,
       extraHours: totals.extraHours,
       extraRent: totals.extraRent,
@@ -292,1726 +551,1650 @@ export function EventBriefModal({
       customItemsCount: totals.customItemsCount,
       selectedItems,
       selectedItemsText,
-      estimateText: banquet.formatEstimateText('#BR-DRAFT'),
+      estimateText,
     };
-  }, [banquet]);
+  }, [banquet, form.kitchenChoice, numericGuests]);
 
-  // Sync latest calculator date, time, guests, format (and VK user name) whenever modal opens
-  useEffect(() => {
-    if (!isOpen || submittedInfo) {
-      return;
-    }
-    const { state } = banquet;
-    setForm((prev) => ({
-      ...prev,
-      eventName: prev.eventName.trim() ? prev.eventName : state.occasion || '',
-      eventDate: state.selectedDate || prev.eventDate,
-      eventTimeRange: buildTimeRangeFromBanquet(state.startTime, state.hours),
-      guestsCount: state.guests ? `${state.guests} чел.` : prev.guestsCount,
-      decisionMaker: prev.decisionMaker.trim()
-        ? prev.decisionMaker
-        : defaultGuestName.trim(),
-      closureFormat: mapBanquetFormatToBrief(state.format),
-    }));
-  }, [
-    isOpen,
-    submittedInfo,
-    banquet.state.selectedDate,
-    banquet.state.startTime,
-    banquet.state.hours,
-    banquet.state.guests,
-    banquet.state.format,
-    banquet.state.occasion,
-    defaultGuestName,
-  ]);
-
-  // Auto-save draft while filling out
-  useEffect(() => {
-    if (!isOpen || submittedInfo) {
-      return;
-    }
-    try {
-      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(form));
-    } catch {
-      // Ignore storage restrictions
-    }
-  }, [form, isOpen, submittedInfo]);
-
-  const scrollStepToTop = useCallback(() => {
+  const scrollTop = useCallback(() => {
     topAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  const updateField = useCallback(
-    <K extends keyof EventBriefFormState>(
-      key: K,
-      value: EventBriefFormState[K],
-    ) => {
-      setForm((prev) => ({ ...prev, [key]: value }));
-      setErrorMessage(null);
-    },
-    [],
-  );
+  const handleGoToStep = (nextStep: number) => {
+    setErrorMessage(null);
+    setStep(Math.max(0, Math.min(QUIZ_STEPS.length - 1, nextStep)));
+    scrollTop();
+  };
 
-  const toggleEquipment = useCallback((label: string) => {
-    setForm((prev) => {
-      const exists = prev.equipmentNeeds.includes(label);
-      return {
-        ...prev,
-        equipmentNeeds: exists
-          ? prev.equipmentNeeds.filter((item) => item !== label)
-          : [...prev.equipmentNeeds, label],
-      };
-    });
-  }, []);
-
-  const handleApplyCalculatorData = useCallback(() => {
-    const { state } = banquet;
-    setForm((prev) => ({
-      ...prev,
-      eventName: state.occasion || prev.eventName,
-      eventDate: state.selectedDate || prev.eventDate,
-      eventTimeRange: buildTimeRangeFromBanquet(state.startTime, state.hours),
-      guestsCount: state.guests ? `${state.guests} чел.` : prev.guestsCount,
-      closureFormat: mapBanquetFormatToBrief(state.format),
-    }));
-    setHasExistingDraft(false);
-    setPrefillAppliedToast(true);
-    window.setTimeout(() => setPrefillAppliedToast(false), 2400);
-  }, [banquet]);
-
-  const handleResetDraft = useCallback(() => {
+  const handleResetDraft = () => {
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
     } catch {
-      // Ignore storage errors
+      // Ignore
     }
-    setForm(createPrefilledState(banquet, defaultGuestName));
-    setHasExistingDraft(false);
-    setErrorMessage(null);
+    setForm(createPrefilledState(banquet, defaultGuestName, null));
     setStep(0);
-  }, [banquet, defaultGuestName]);
+    setErrorMessage(null);
+  };
 
-  const handleCopyBriefLink = useCallback(async () => {
-    const baseUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}`
-        : 'https://волна-лаундж.рф/';
-    const ok = await copyTextToClipboard(`${baseUrl}#brief`);
-    if (ok) {
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 2200);
+  const handleSelectVenueTile = (val: BriefClosureFormat) => {
+    updateField('closureFormat', val);
+    if (val === 'Только 2-й этаж') {
+      banquet.setFormat('floor2');
+    } else if (val === 'Полное закрытие (1 и 2 этаж)') {
+      banquet.setFormat('full');
     }
-  }, []);
+  };
 
-  const goToStep = useCallback(
-    (nextStep: number) => {
-      const clamped = Math.max(0, Math.min(BRIEF_STEPS.length - 1, nextStep));
-      setStep(clamped);
-      setErrorMessage(null);
-      scrollStepToTop();
-    },
-    [scrollStepToTop],
+  const handleSelectGuestChip = (value: number) => {
+    updateField('guestsUndecided', false);
+    updateField('guestsCount', `${value} чел.`);
+    banquet.setGuests(value);
+    if (value > 35 && form.closureFormat === 'Только 2-й этаж') {
+      handleSelectVenueTile('Полное закрытие (1 и 2 этаж)');
+    }
+  };
+
+  const showOwnFoodDetails =
+    form.foodServingStyle === 'Свой кейтеринг' || form.hasOwnCakeOrFood;
+  const showOwnAlcoholDetails =
+    form.alcoholFormat === 'Свой алкоголь' ||
+    form.alcoholFormat === 'Комбинированный вариант';
+  const showTechAndContractors = form.programElements.some((el) =>
+    ['Ведущий', 'Диджей', 'Караоке', 'Проектор (видео / фото)'].includes(el),
   );
-
-  const validateRequired = useCallback((): {
-    valid: boolean;
-    message?: string;
-    targetStep?: number;
-  } => {
-    if (form.eventName.trim().length < 2) {
-      return {
-        valid: false,
-        message: 'Укажите название мероприятия или компании (вопрос 1).',
-        targetStep: 0,
-      };
-    }
-    if (!form.eventDate) {
-      return {
-        valid: false,
-        message: 'Выберите дату мероприятия (вопрос 2).',
-        targetStep: 0,
-      };
-    }
-    if (form.eventTimeRange.trim().length < 3) {
-      return {
-        valid: false,
-        message: 'Укажите время проведения для гостей (вопрос 3).',
-        targetStep: 0,
-      };
-    }
-    if (form.guestsCount.trim().length < 1) {
-      return {
-        valid: false,
-        message: 'Укажите количество гостей (вопрос 5).',
-        targetStep: 0,
-      };
-    }
-    if (form.decisionMaker.trim().length < 5) {
-      return {
-        valid: false,
-        message:
-          'Укажите ФИО и телефон ответственного лица на площадке — ЛПР (вопрос 6).',
-        targetStep: 0,
-      };
-    }
-    if (!form.rulesConfirmed) {
-      return {
-        valid: false,
-        message:
-          'Подтвердите точность анкеты, возрастной ценз 18+ и правило единого ЛПР (вопрос 25).',
-        targetStep: 6,
-      };
-    }
-    if (!form.consent152fz) {
-      return {
-        valid: false,
-        message:
-          'Необходимо согласие на обработку персональных данных (152-ФЗ).',
-        targetStep: 6,
-      };
-    }
-    return { valid: true };
-  }, [form]);
+  const showDecorBlock = form.programElements.includes('Свой декор / фотозона');
 
   const handleSubmit = async () => {
-    const check = validateRequired();
-    if (!check.valid) {
-      if (typeof check.targetStep === 'number') {
-        setStep(check.targetStep);
-      }
-      setErrorMessage(check.message ?? 'Проверьте обязательные поля.');
-      scrollStepToTop();
+    setErrorMessage(null);
+    if (!form.contactName.trim()) {
+      setErrorMessage('Укажите ваше имя, чтобы менеджер знал, как обратиться.');
       return;
     }
-
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    if (form.contactValue.trim().length < 3) {
       setErrorMessage(
-        'Нет подключения к сети. Черновик анкеты сохранён на вашем устройстве — нажмите «Отправить» снова, когда появится интернет.',
+        'Укажите телефон или @telegram, куда отправить расчёт и план вечера.',
+      );
+      return;
+    }
+    if (!form.rulesConfirmed) {
+      setErrorMessage(
+        'Подтвердите, пожалуйста, формат площадки 18+ для отправки брифа.',
+      );
+      return;
+    }
+    if (!form.consent152fz) {
+      setErrorMessage(
+        'Подтвердите согласие на обработку персональных данных.',
       );
       return;
     }
 
     setSubmitting(true);
     setSubmitStage('ai');
-    setAiStatus('loading');
-    setAiPlan(null);
-    setAiError(null);
-    setErrorMessage(null);
 
     const briefId = buildBriefId();
-    const { moscowTime } = getVenueScheduleStatus();
-    const eventDateFormatted = formatDateRu(form.eventDate);
+    const dateFormatted =
+      form.dateUndecided || !form.eventDate
+        ? 'Дата ещё не выбрана'
+        : formatRuDate(form.eventDate);
+
+    const decisionMakerCombined = buildCombinedDecisionMaker(form);
+    const answersSummary = buildAnswersSummary(form, pendingClarifications);
     const sourceLabel =
       vkModule === 'vk-banquet'
-        ? 'ВК Мини-приложение (Банкеты)'
-        : vkModule === 'vk-menu'
-          ? 'ВК Мини-приложение (Меню)'
-          : 'Сайт волна-лаундж.рф (#brief)';
+        ? 'VK Mini App (Банкеты · Конструктор 5 шагов)'
+        : 'Сайт (Банкеты · Конструктор 5 шагов)';
 
-    const estimateForSubmit: EventBriefEstimateSummary = {
-      ...estimateSummary,
-      estimateText: banquet.formatEstimateText(briefId, {
-        name: form.decisionMaker.trim(),
-      }),
-    };
+    const isPriceInquiry =
+      form.readinessStage === 'Пока прицениваемся и смотрим варианты' ||
+      form.dateUndecided ||
+      !form.eventDate;
+    const leadIntent = isPriceInquiry ? 'price_inquiry' : 'ready_to_book';
+
+    const hasOwnAlcohol = showOwnAlcoholDetails;
+    const hasPrechill = form.alcoholCareOptions.includes('prechill');
+    const hasCocktails = form.alcoholCareOptions.includes('cocktails');
+    const hasSoftDrinks = form.alcoholCareOptions.includes('soft_drinks');
+    const hasGlassToPlastic =
+      form.alcoholCareOptions.includes('glass_to_plastic');
+
+    const activeContractors = form.programElements.filter((el) =>
+      ['Ведущий', 'Диджей'].includes(el),
+    );
 
     const basePayload: EventBriefPayload = {
       type: 'event_brief',
+      funnel_mode: 'full_brief',
+      lead_intent: leadIntent,
+      pending_clarification: pendingClarifications,
       briefId,
-      eventName: form.eventName.trim(),
-      eventDate: form.eventDate,
-      eventDateFormatted,
-      eventTimeRange: form.eventTimeRange.trim(),
-      setupArrivalTime: form.setupArrivalTime.trim() || 'Не указано',
-      guestsCount: form.guestsCount.trim(),
-      decisionMaker: form.decisionMaker.trim(),
+      eventName: form.eventName.trim() || 'Закрытое мероприятие',
+      eventDate: form.dateUndecided ? '' : form.eventDate,
+      eventDateFormatted: dateFormatted,
+      eventTimeRange: form.eventTimeRange.trim() || 'Пока не решили',
+      setupArrivalTime: form.setupArrivalTime.trim() || 'Уточним ближе к дате',
+      guestsCount: form.guestsUndecided
+        ? 'Пока сложно сказать'
+        : form.guestsCount.trim() || `${banquet.state.guests} чел.`,
+      decisionMaker: decisionMakerCombined,
+      preferredContactChannel: form.preferredContactChannel,
       closureFormat: form.closureFormat,
-      seatingWishes: form.seatingWishes.trim() || 'Не указано',
-      decorAndPhotozone: form.decorAndPhotozone.trim() || 'Не указано',
-      welcomeDrink: form.welcomeDrink,
-      programTimeline: form.programTimeline.trim() || 'Не указано',
+      seatingWishes: `${form.seatingPlan}${form.seatingWishes.trim() ? ` · ${form.seatingWishes.trim()}` : ''}`,
+      foodServingStyle: form.foodServingStyle,
+      decorAndPhotozone: showDecorBlock
+        ? form.decorAndPhotozone.trim() || 'Свой декор / фотозона (уточним)'
+        : 'Без своего декора',
+      welcomeDrink: form.programElements.includes('Велком-зона')
+        ? 'Да, велком-зона на входе'
+        : 'Без отдельной велком-зоны',
+      programTimeline:
+        form.programElements.length > 0
+          ? form.programElements.join(', ')
+          : 'Пока не решили',
       alcoholFormat: form.alcoholFormat,
-      alcoholDeliveryTiming: form.alcoholDeliveryTiming,
-      guestAlcoholCocktails: form.guestAlcoholCocktails,
-      drinksPreorder: form.drinksPreorder.trim() || 'Не указано',
-      glasswareFormat: form.glasswareFormat,
-      foodCateringCake: form.foodCateringCake.trim() || 'Не указано',
+      alcoholDeliveryTiming: hasOwnAlcohol
+        ? hasPrechill
+          ? 'Привезём заранее на охлаждение'
+          : 'Уточним время завоза'
+        : 'Не актуально',
+      alcoholBottleServing: form.alcoholBottleServing,
+      guestAlcoholCocktails: hasOwnAlcohol
+        ? hasCocktails
+          ? 'Да, нужны коктейли на баре из нашего алкоголя (доп. лёд/сиропы)'
+          : 'Нет, только розлив'
+        : 'По бару',
+      drinksPreorder: hasSoftDrinks
+        ? 'Нужны соки и газировка от бара (уточним количество)'
+        : 'Уточним с менеджером',
+      glasswareFormat: hasGlassToPlastic
+        ? 'Старт в стекле, ближе к ночи можно перейти на пластик'
+        : 'Стандартная подача в стекле',
+      extraBarOrdersPolicy: form.extraBarOrdersPolicy,
+      foodCateringCake: buildOwnFoodSummary(form),
       hookahFormat: form.hookahFormat,
       hookahLimitAndZones: form.hookahLimitAndZones.trim() || 'Не указано',
-      contractors: form.contractors.trim() || 'Не указано',
+      contractors:
+        activeContractors.length > 0
+          ? `${activeContractors.join(', ')} (${form.equipmentSource})`
+          : showTechAndContractors
+            ? form.equipmentSource
+            : 'Без сторонних подрядчиков',
+      contractorHospitality: form.contractorHospitality,
+      vipOrAllergies: form.hasVipOrAllergies
+        ? form.vipOrAllergies.trim() || 'Есть VIP / аллергии (уточним)'
+        : 'Нет',
       equipmentNeeds:
-        form.equipmentNeeds.length > 0
-          ? form.equipmentNeeds.join(', ')
-          : 'Не указано',
-      karaokeOrExtra: form.karaokeOrExtra,
-      playlistDeadline: form.playlistDeadline.trim() || 'Не указано',
-      paymentAndRequisites: form.paymentAndRequisites.trim() || 'Не указано',
+        form.programElements.length > 0
+          ? `${form.programElements.join(', ')} · ${form.equipmentSource}`
+          : 'Стандартный звук площадки',
+      karaokeOrExtra: form.programElements.includes('Караоке')
+        ? 'Да, планируется караоке'
+        : 'Нет',
+      playlistDeadline: 'За 1–2 дня до мероприятия',
+      paymentMethod: form.paymentMethod,
+      paymentAndRequisites:
+        form.paymentMethod === 'По счёту от юрлица' &&
+        form.paymentAndRequisites.trim()
+          ? `${form.paymentMethod} — ${form.paymentAndRequisites.trim()}`
+          : form.paymentMethod,
+      additionalWishes: form.additionalWishes.trim(),
       rulesConfirmed: form.rulesConfirmed,
       consent152fz: form.consent152fz,
-      answersSummary: buildAnswersSummary(form),
-      estimate: estimateForSubmit,
+      answersSummary,
+      estimate: estimateSummary,
       source: vkModule,
       sourceLabel,
-      moscowTime,
+      moscowTime: getVenueScheduleStatus().moscowTime,
       createdAt: new Date().toISOString(),
     };
 
-    lastPayloadRef.current = basePayload;
+    let aiSummaryText = '';
+    try {
+      const aiRes = await analyzeEventBriefWithGemini(basePayload);
+      if (aiRes.ok && aiRes.plan) {
+        setAiPlan(aiRes.plan);
+        aiSummaryText = formatAiPlanPlainText(
+          aiRes.plan,
+          basePayload.eventName,
+          dateFormatted,
+        );
+      }
+    } catch {
+      // Non-blocking AI recommendations
+    }
+
+    setSubmitStage('sending');
+    const finalPayload: EventBriefPayload = {
+      ...basePayload,
+      aiPlanSummary: aiSummaryText || undefined,
+    };
 
     try {
-      // 1. Analyze questionnaire + calculator estimate with Gemini API on server
-      const aiResult = await analyzeEventBriefWithGemini(basePayload);
-      let aiPlanSummary: string | undefined;
-
-      if (aiResult.ok && aiResult.plan) {
-        setAiPlan(aiResult.plan);
-        setAiStatus('ready');
-        aiPlanSummary = formatAiPlanPlainText(
-          aiResult.plan,
-          basePayload.eventName,
-          eventDateFormatted,
-        );
-        trackMetrikaGoal('event_brief_ai_plan', {
-          dishes: aiResult.plan.menuRecommendations.length,
-        });
-      } else {
-        setAiStatus('error');
-        setAiError(
-          aiResult.error ??
-            'Не удалось сформировать ИИ-рекомендации. Вы можете повторить запрос ниже.',
-        );
-      }
-
-      // 2. Deliver ONE unified booking (estimate + 25 answers + AI summary) to manager via GAS v3.2
-      setSubmitStage('sending');
-      const finalPayload: EventBriefPayload = aiPlanSummary
-        ? { ...basePayload, aiPlanSummary }
-        : basePayload;
-
-      const result = await submitEventBrief(finalPayload);
-      if (result.deliveryMode === 'offline') {
-        setErrorMessage(
-          'Нет подключения к сети. Черновик анкеты сохранён на вашем устройстве — нажмите «Завершить бронирование» снова, когда появится интернет.',
-        );
-        return;
-      }
-
-      trackMetrikaGoal('banquet_booking_complete', {
-        guests: banquet.state.guests,
-        total: banquet.totals.totalCost,
-        source: vkModule,
-      });
-      trackMetrikaGoal('event_brief_submit', { source: vkModule });
-
-      const fullBookingParts = [
-        estimateForSubmit.estimateText,
-        '',
-        `АНКЕТА МЕРОПРИЯТИЯ ${briefId}:`,
-        basePayload.answersSummary,
-      ];
-      if (aiPlanSummary) {
-        fullBookingParts.push('', aiPlanSummary);
-      }
-      const fullBookingText = fullBookingParts.join('\n');
-
-      const telegramPrefillText = [
-        `Здравствуйте! Отправил(а) бронирование банкета ${briefId} через сайт «Волна Лаундж».`,
-        `Мероприятие: ${basePayload.eventName}`,
-        `Дата и время: ${eventDateFormatted}, ${basePayload.eventTimeRange}`,
-        `Площадка и гости: ${estimateForSubmit.formatLabel}, ${basePayload.guestsCount}`,
-        `Предварительная смета: ${estimateForSubmit.totalCost.toLocaleString('ru-RU')} ₽ (предоплата 50% аренды: ${estimateForSubmit.prepay.toLocaleString('ru-RU')} ₽)`,
-        `Ответственный (ЛПР): ${basePayload.decisionMaker}`,
-      ].join('\n');
-
-      void copyTextToClipboard(fullBookingText);
-
+      await submitEventBrief(finalPayload);
       try {
         window.localStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch {
-        // Ignore storage errors
+        // Ignore
       }
+      trackMetrikaGoal('event_brief_submit', {
+        funnelMode: 'full_brief',
+        pendingCount: pendingClarifications.length,
+      });
+
+      const fullBookingText = [
+        `Бриф банкета ${briefId} — «Волна Лаундж»`,
+        `Дата: ${dateFormatted} (${basePayload.eventTimeRange})`,
+        `Мероприятие: ${basePayload.eventName} · ${basePayload.guestsCount}`,
+        `Площадка: ${basePayload.closureFormat}`,
+        `Смета: ${estimateSummary.totalCost.toLocaleString('ru-RU')} ₽ (предоплата 50% аренды: ${estimateSummary.prepay.toLocaleString('ru-RU')} ₽)`,
+        `Контакт: ${decisionMakerCombined}`,
+        pendingClarifications.length > 0
+          ? `Обсудим с менеджером: ${pendingClarifications.join('; ')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
       setSubmittedInfo({
         briefId,
         eventName: basePayload.eventName,
-        eventDateFormatted,
-        formatLabel: estimateForSubmit.formatLabel,
-        guestsCount: basePayload.guestsCount,
-        totalCost: estimateForSubmit.totalCost,
-        prepay: estimateForSubmit.prepay,
+        eventDateFormatted: dateFormatted,
+        totalCost: estimateSummary.totalCost,
+        prepay: estimateSummary.prepay,
+        pendingCount: pendingClarifications.length,
+        isPriceInquiry,
         fullBookingText,
-        telegramPrefillText,
+        telegramPrefillText: `Здравствуйте! Отправил(а) бриф ${briefId} (${basePayload.eventName}, ${dateFormatted}, ${basePayload.guestsCount}).`,
       });
-      scrollStepToTop();
-    } catch {
-      setErrorMessage(
-        'Не удалось отправить бронирование. Черновик сохранён — попробуйте ещё раз через пару секунд.',
-      );
+      scrollTop();
     } finally {
       setSubmitting(false);
       setSubmitStage('idle');
     }
   };
 
-  const handleRetryAiAnalysis = useCallback(async () => {
-    const payload = lastPayloadRef.current;
-    if (!payload) {
-      return;
-    }
-    setAiStatus('loading');
-    setAiError(null);
-    const aiResult = await analyzeEventBriefWithGemini(payload);
-    if (aiResult.ok && aiResult.plan) {
-      setAiPlan(aiResult.plan);
-      setAiStatus('ready');
-      trackMetrikaGoal('event_brief_ai_plan', {
-        dishes: aiResult.plan.menuRecommendations.length,
-      });
-    } else {
-      setAiStatus('error');
-      setAiError(
-        aiResult.error ??
-          'Не удалось сформировать ИИ-рекомендации. Попробуйте ещё раз.',
-      );
-    }
-  }, []);
-
-  const handleCopyAiPlan = useCallback(async () => {
-    if (!aiPlan || !submittedInfo) {
-      return;
-    }
-    const text = formatAiPlanPlainText(
-      aiPlan,
-      submittedInfo.eventName,
-      submittedInfo.eventDateFormatted,
-    );
-    const ok = await copyTextToClipboard(text);
-    if (ok) {
-      setAiCopied(true);
-      window.setTimeout(() => setAiCopied(false), 2400);
-    }
-  }, [aiPlan, submittedInfo]);
-
-  const handleCopyFullBooking = useCallback(async () => {
-    if (!submittedInfo) {
-      return;
-    }
-    const ok = await copyTextToClipboard(submittedInfo.fullBookingText);
-    if (ok) {
-      setBookingCopied(true);
-      window.setTimeout(() => setBookingCopied(false), 2400);
-    }
-  }, [submittedInfo]);
-
-  const guestEstimate = useMemo(
-    () => parseNumericGuestEstimate(form.guestsCount),
-    [form.guestsCount],
-  );
-  const showChillingWarning =
-    form.alcoholFormat !== 'Алкоголь по меню бара' &&
-    form.alcoholDeliveryTiming === 'Привезём вместе с гостями';
-  const showWelcomeGlasswareNote =
-    guestEstimate >= 40 &&
-    form.welcomeDrink === 'Да, игристое и бокалы на входе';
-  const showTechDeadlineNote =
-    form.karaokeOrExtra !== 'Нет' ||
-    form.equipmentNeeds.includes('Привезём своё оборудование');
-
-  const hasCalculatorDiff = Boolean(
-    banquet.state.selectedDate || banquet.state.occasion || banquet.state.guests,
-  );
-
-  if (!isOpen) {
-    return null;
-  }
-
-  const currentStepMeta = BRIEF_STEPS[step] ?? BRIEF_STEPS[0];
-  const progressPercent = Math.round(((step + 1) / BRIEF_STEPS.length) * 100);
+  const progressPercent = ((step + 1) / QUIZ_STEPS.length) * 100;
+  const activeStepMeta = QUIZ_STEPS[step];
 
   return (
     <SheetModal
       isOpen={isOpen}
+      onClose={onClose}
       title={
         submittedInfo
-          ? 'Бронирование отправлено'
-          : 'Опросник и бронирование банкета'
+          ? submittedInfo.isPriceInquiry
+            ? 'Заявка у нас — уже смотрим календарь'
+            : 'Бриф принят — отличная база для вечера!'
+          : 'Собрать вечер под ключ'
       }
       subtitle={
         submittedInfo
-          ? `Заявка ${submittedInfo.briefId}, смета и анкета переданы управляющему в Telegram`
-          : 'Шаг 2 из 3 · 25 вопросов (строго 18+) → единая отправка сметы и анкеты в Telegram'
+          ? `Номер обращения ${submittedInfo.briefId} · Ответим в ${form.preferredContactChannel}`
+          : `Шаг ${step + 1} из ${QUIZ_STEPS.length} · ${activeStepMeta.title}`
       }
-      maxWidthClass="md:max-w-2xl"
-      onClose={onClose}
+      maxWidthClass="max-w-2xl"
     >
       <div ref={topAnchorRef} className="space-y-4">
         {submittedInfo ? (
-          <div className="space-y-4 py-2 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--status-open)]/40 bg-[var(--status-open-soft)] text-[var(--status-open)]">
-              <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-[var(--accent-gold)] uppercase tabular-nums">
-                Бронирование {submittedInfo.briefId} отправлено
-              </p>
-              <h3 className="font-display mt-1 text-2xl font-bold text-[var(--accent-gold-strong)]">
-                Заявка и анкета уже у управляющего
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
-                Мероприятие{' '}
-                <strong className="text-[var(--ink-primary)]">
-                  «{submittedInfo.eventName}»
-                </strong>{' '}
-                ({submittedInfo.eventDateFormatted}) вместе со сметой из
-                калькулятора передано в Telegram-бот управляющего. Он проверит
-                дату, свяжется с вами для фиксации и подготовит бриф команде.
-              </p>
-            </div>
-
-            {/* Unified Estimate & Prepay Summary */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left text-xs">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          /* THANK-YOU SCREEN */
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[color-mix(in_srgb,var(--status-open)_35%,transparent)] bg-[var(--status-open-bg)] p-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-open)]"
+                  aria-hidden="true"
+                />
                 <div>
-                  <p className="text-[var(--ink-muted)]">Площадка и гости</p>
-                  <p className="mt-0.5 font-semibold text-[var(--ink-primary)]">
-                    {submittedInfo.formatLabel} · {submittedInfo.guestsCount}
+                  <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {submittedInfo.isPriceInquiry
+                      ? `Заявка ${submittedInfo.briefId} передана управляющему`
+                      : `Бриф ${submittedInfo.briefId} и PDF-смета уже у управляющего`}
                   </p>
-                </div>
-                <div>
-                  <p className="text-[var(--ink-muted)]">Дата мероприятия</p>
-                  <p className="mt-0.5 font-semibold text-[var(--ink-primary)] tabular-nums">
-                    {submittedInfo.eventDateFormatted}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[var(--ink-muted)]">Предварительная смета</p>
-                  <p className="mt-0.5 text-sm font-bold text-[var(--accent-gold-strong)] tabular-nums">
-                    {submittedInfo.totalCost.toLocaleString('ru-RU')} ₽
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[var(--ink-muted)]">
-                    Предоплата 50% от аренды
-                  </p>
-                  <p className="mt-0.5 text-sm font-bold text-[var(--ink-primary)] tabular-nums">
-                    {submittedInfo.prepay.toLocaleString('ru-RU')} ₽
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {submittedInfo.isPriceInquiry
+                      ? `Ответим вам в ${form.preferredContactChannel} с ориентиром по бюджету и свободным окнам. Без навязчивых звонков.`
+                      : 'Мы уже передали детали управляющему. Проверим все пункты, аккуратно уточним моменты, где вы отметили «Пока не решили», и вернёмся к вам с готовым планом и сметой.'}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Gemini AI Menu & Timeline Recommendations */}
-            <div className="rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-surface)] p-4 text-left">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-                <div className="flex items-center gap-2">
+            <div className="rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-4 text-xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--ink-muted)]">Дата</span>
+                <span className="font-semibold text-[var(--ink-primary)]">
+                  {submittedInfo.eventDateFormatted}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--ink-muted)]">Ориентир сметы</span>
+                <span className="font-bold whitespace-nowrap text-[var(--accent-gold-strong)] tabular-nums">
+                  {submittedInfo.totalCost.toLocaleString('ru-RU')} ₽
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--ink-muted)]">
+                  Предоплата для фиксации даты
+                </span>
+                <span className="font-semibold whitespace-nowrap text-[var(--ink-primary)] tabular-nums">
+                  {submittedInfo.prepay.toLocaleString('ru-RU')} ₽
+                </span>
+              </div>
+            </div>
+
+            {aiPlan && aiPlan.summary ? (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-gold-strong)]">
                   <Sparkles
-                    className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
+                    className="h-4 w-4 text-[var(--accent-gold)]"
                     aria-hidden="true"
                   />
-                  <div>
-                    <h4 className="text-sm font-semibold text-[var(--accent-gold-strong)]">
-                      Рекомендации по меню и таймингу
-                    </h4>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
-                      Сформировано на основе ваших ответов и меню «Волна Лаундж»
-                    </p>
-                  </div>
-                </div>
-
-                {aiStatus === 'ready' && aiPlan ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyAiPlan()}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
-                  >
-                    {aiCopied ? (
-                      <>
-                        <Check
-                          className="h-3.5 w-3.5 text-[var(--status-open)]"
-                          aria-hidden="true"
-                        />
-                        <span className="text-[var(--status-open)]">
-                          Скопировано
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Скопировать план</span>
-                      </>
-                    )}
-                  </button>
+                  <span>Рекомендации площадки под ваш формат</span>
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  {aiPlan.summary}
+                </p>
+                {aiPlan.barAndPrepTips.length > 0 ? (
+                  <ul className="space-y-1 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--ink-muted)]">
+                    {aiPlan.barAndPrepTips.slice(0, 3).map((tip) => (
+                      <li key={tip} className="flex items-start gap-1.5">
+                        <span className="text-[var(--accent-gold)]">•</span>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </div>
+            ) : null}
 
-              {aiStatus === 'loading' ? (
-                <div className="flex items-center gap-2.5 py-5 text-xs text-[var(--ink-secondary)]">
-                  <Loader2
-                    className="h-4 w-4 shrink-0 animate-spin text-[var(--accent-gold)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Подбираем блюда из банкетного меню, порции и тайминг вечера…
-                  </span>
-                </div>
-              ) : null}
-
-              {aiStatus === 'error' ? (
-                <div className="mt-3 space-y-2.5">
-                  <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                    {aiError ||
-                      'Не удалось сформировать рекомендации прямо сейчас.'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleRetryAiAnalysis()}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3.5 text-xs font-semibold text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--bg-elevated)]"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Повторить анализ ИИ</span>
-                  </button>
-                </div>
-              ) : null}
-
-              {aiStatus === 'ready' && aiPlan ? (
-                <div className="mt-3.5 space-y-4">
-                  {aiPlan.summary ? (
-                    <p className="text-xs leading-relaxed text-[var(--ink-primary)] sm:text-[13px]">
-                      {aiPlan.summary}
-                    </p>
-                  ) : null}
-
-                  {/* Recommended menu items */}
-                  {aiPlan.menuRecommendations.length > 0 ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
-                          <UtensilsCrossed
-                            className="h-3.5 w-3.5 text-[var(--accent-gold)]"
-                            aria-hidden="true"
-                          />
-                          <span>Рекомендуемое банкетное меню</span>
-                        </p>
-                        {aiPlan.estimatedMenuTotalRub > 0 ? (
-                          <span className="text-xs font-semibold text-[var(--accent-gold-strong)] tabular-nums">
-                            ~{aiPlan.estimatedMenuTotalRub.toLocaleString('ru-RU')} ₽
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65">
-                        {aiPlan.menuRecommendations.map((item, idx) => (
-                          <div
-                            key={`${item.dishName}-${idx}`}
-                            className="px-3 py-2.5 text-xs"
-                          >
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                              <span className="font-semibold text-[var(--ink-primary)]">
-                                {item.dishName}
-                              </span>
-                              <span className="font-medium text-[var(--accent-gold-strong)] tabular-nums">
-                                {item.portions}
-                                {item.estimatedPriceRub > 0
-                                  ? ` · ~${item.estimatedPriceRub.toLocaleString('ru-RU')} ₽`
-                                  : ''}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                              <span className="text-[var(--ink-secondary)]">
-                                {item.category}
-                              </span>
-                              {item.reason ? ` — ${item.reason}` : ''}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {/* Recommended banquet timeline */}
-                  {aiPlan.timeline.length > 0 ? (
-                    <div className="space-y-2">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
-                        <Clock
-                          className="h-3.5 w-3.5 text-[var(--accent-gold)]"
-                          aria-hidden="true"
-                        />
-                        <span>Рекомендуемый тайминг («Время — Событие»)</span>
-                      </p>
-                      <ol className="space-y-1.5">
-                        {aiPlan.timeline.map((slot, idx) => (
-                          <li
-                            key={`${slot.time}-${idx}`}
-                            className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 px-3 py-2 text-xs"
-                          >
-                            <span className="min-w-[68px] shrink-0 font-semibold text-[var(--accent-gold-strong)] tabular-nums">
-                              {slot.time}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-semibold text-[var(--ink-primary)]">
-                                {slot.title}
-                              </p>
-                              {slot.details ? (
-                                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                                  {slot.details}
-                                </p>
-                              ) : null}
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ) : null}
-
-                  {/* Bar and preparation tips */}
-                  {aiPlan.barAndPrepTips.length > 0 ? (
-                    <div className="space-y-1.5">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
-                        <Wine
-                          className="h-3.5 w-3.5 text-[var(--accent-gold)]"
-                          aria-hidden="true"
-                        />
-                        <span>Советы по бару и подготовке</span>
-                      </p>
-                      <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                        {aiPlan.barAndPrepTips.map((tip, idx) => (
-                          <li key={idx}>{tip}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-            {/* Direct manager contact & full booking copy */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left">
-              <p className="text-xs font-semibold text-[var(--ink-primary)]">
-                Хотите ускорить фиксацию даты? Напишите или позвоните
-                управляющему:
-              </p>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <a
-                  href={`${TG_MANAGER}?text=${encodeURIComponent(submittedInfo.telegramPrefillText)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lounge-gold-cta inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-opacity hover:opacity-95"
-                >
-                  <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Написать в Telegram</span>
-                </a>
-                <a
-                  href={VK_MANAGER}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)]"
-                >
-                  <MessageCircle
-                    className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                    aria-hidden="true"
-                  />
-                  <span>Написать в ВК</span>
-                </a>
-                <a
-                  href={`tel:${PHONE_TEL}`}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)]"
-                >
-                  <Phone
-                    className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                    aria-hidden="true"
-                  />
-                  <span>Позвонить</span>
-                </a>
-              </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <a
+                href={`${TG_MANAGER}?text=${encodeURIComponent(submittedInfo.telegramPrefillText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lounge-gold-cta inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold sm:text-sm"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Написать в Telegram</span>
+              </a>
 
               <button
                 type="button"
-                onClick={() => void handleCopyFullBooking()}
-                className="mt-2.5 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-3.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
+                onClick={async () => {
+                  const ok = await copyTextToClipboard(
+                    submittedInfo.fullBookingText,
+                  );
+                  if (ok) {
+                    setBookingCopied(true);
+                    window.setTimeout(() => setBookingCopied(false), 2000);
+                  }
+                }}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
               >
                 {bookingCopied ? (
                   <>
                     <Check
-                      className="h-3.5 w-3.5 text-[var(--status-open)]"
+                      className="h-4 w-4 text-[var(--status-open)]"
                       aria-hidden="true"
                     />
-                    <span className="text-[var(--status-open)]">
-                      Полная заявка (смета + анкета) скопирована
-                    </span>
+                    <span>Сводка скопирована</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Скопировать полную заявку (смета + анкета)</span>
+                    <Copy
+                      className="h-4 w-4 text-[var(--accent-gold)]"
+                      aria-hidden="true"
+                    />
+                    <span>Скопировать сводку</span>
                   </>
                 )}
               </button>
             </div>
 
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-left text-xs leading-relaxed text-[var(--ink-secondary)]">
-              <p className="font-semibold text-[var(--ink-primary)]">
-                Напоминание по дедлайнам:
-              </p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                <li>
-                  Плейлист, видео и тех. проверка оборудования — минимум за 2–3
-                  дня до даты.
-                </li>
-                <li>
-                  Свой алкоголь лучше привезти накануне или утром в день
-                  банкета, чтобы успеть охладить.
-                </li>
-                <li>
-                  Все изменения в день банкета принимаются строго через
-                  указанного ЛПР.
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-              <button
-                type="button"
-                onClick={onClose}
-                className="lounge-gold-cta min-h-[46px] rounded-xl px-6 text-sm font-semibold transition-opacity hover:opacity-95"
-              >
-                Вернуться к банкетам
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSubmittedInfo(null);
-                  setAiStatus('idle');
-                  setAiPlan(null);
-                  setAiError(null);
-                  setForm(createPrefilledState(banquet, defaultGuestName));
-                  setStep(0);
-                }}
-                className="min-h-[46px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)]"
-              >
-                Заполнить новую заявку
-              </button>
-            </div>
+            <a
+              href={PHONE_TEL}
+              className="flex min-h-[40px] items-center justify-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--accent-gold-strong)]"
+            >
+              <Phone
+                className="h-3.5 w-3.5 text-[var(--accent-gold)]"
+                aria-hidden="true"
+              />
+              <span>Или позвонить управляющему</span>
+            </a>
           </div>
         ) : (
+          /* 5-STEP INTERACTIVE CONSTRUCTOR */
           <>
-            {/* Top utility bar: copy direct link + calculator sync + reset draft */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
-              <div className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
-                <ClipboardList
-                  className="h-4 w-4 shrink-0 text-[var(--accent-gold)]"
-                  aria-hidden="true"
-                />
-                <span className="font-medium tabular-nums">
-                  Шаг {step + 1} из {BRIEF_STEPS.length}
-                </span>
-                <span className="text-[var(--ink-subtle)]">·</span>
-                <span className="text-[var(--ink-muted)]">
-                  Черновик сохраняется сам
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyBriefLink()}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-accent)] hover:text-[var(--accent-gold-strong)]"
-                >
-                  {linkCopied ? (
-                    <>
-                      <Check
-                        className="h-3.5 w-3.5 text-[var(--status-open)]"
-                        aria-hidden="true"
-                      />
-                      <span className="text-[var(--status-open)]">
-                        Ссылка скопирована
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Ссылка на анкету</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetDraft}
-                  title="Очистить все поля анкеты"
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  <span>Сбросить</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Optional 1-click calculator sync banner if restored from saved draft */}
-            {hasExistingDraft && hasCalculatorDiff && step === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3.5 py-2.5 text-xs">
-                <span className="text-[var(--ink-primary)]">
-                  Восстановлен сохранённый черновик. Подставить дату, гостей и
-                  формат из калькулятора?
-                </span>
-                <button
-                  type="button"
-                  onClick={handleApplyCalculatorData}
-                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-[var(--border-accent)] bg-[var(--bg-surface)] px-3 font-semibold text-[var(--accent-gold-strong)] transition-colors hover:bg-[var(--bg-elevated)]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Подставить из калькулятора</span>
-                </button>
-              </div>
-            ) : null}
-
-            {prefillAppliedToast ? (
-              <p className="rounded-xl border border-[var(--status-open)]/35 bg-[var(--status-open-soft)] px-3 py-2 text-xs text-[var(--status-open)]">
-                Дата, время, гости и формат площадки подставлены из калькулятора.
-              </p>
-            ) : null}
-
-            {/* Clickable 7-step navigator + progress bar */}
-            <div className="space-y-2">
+            {/* Progress bar + Step tabs + Live summary */}
+            <div className="space-y-2.5">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent-gold)] transition-all duration-200"
+                  className="h-full rounded-full bg-[var(--accent-gold)] transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
 
-              <div
-                role="tablist"
-                aria-label="Блоки анкеты мероприятия"
-                className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"
-              >
-                {BRIEF_STEPS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = item.id === step;
-                  const isDone = item.id < step;
+              <div className="grid grid-cols-5 gap-1">
+                {QUIZ_STEPS.map((s) => {
+                  const isActive = s.id === step;
+                  const isCompleted = s.id < step;
                   return (
                     <button
-                      key={item.id}
+                      key={s.id}
                       type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => goToStep(item.id)}
-                      className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      onClick={() => handleGoToStep(s.id)}
+                      className={`rounded-lg px-1 py-1.5 text-center text-[11px] font-medium transition-colors ${
                         isActive
-                          ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
-                          : isDone
-                            ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/60 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          ? 'bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                          : isCompleted
+                            ? 'text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)]'
+                            : 'text-[var(--ink-subtle)] hover:text-[var(--ink-secondary)]'
                       }`}
                     >
-                      <Icon
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          isActive
-                            ? 'text-[var(--accent-gold)]'
-                            : 'text-[var(--ink-muted)]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {item.id + 1}. {item.short}
-                      </span>
+                      <span className="block truncate">{s.short}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Active step heading */}
-            <div className="border-b border-[var(--border-subtle)] pb-2">
-              <h3 className="font-display text-lg font-bold text-[var(--accent-gold-strong)] sm:text-xl">
-                {currentStepMeta.title}
-              </h3>
-            </div>
-
-            {errorMessage ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-[var(--status-closed)]/45 bg-[var(--status-closed-soft)] px-3.5 py-2.5 text-xs text-[var(--status-closed)]"
-              >
-                <AlertTriangle
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{errorMessage}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[11px] text-[var(--ink-secondary)]">
+                <span className="min-w-0 truncate">
+                  {form.dateUndecided || !form.eventDate
+                    ? 'Дата в выборе'
+                    : formatRuDate(form.eventDate)}{' '}
+                  · {form.guestsUndecided ? 'гости уточним' : `${numericGuests} гост.`}{' '}
+                  ·{' '}
+                  {form.closureFormat === 'Только 2-й этаж'
+                    ? '2-й этаж (20 000 ₽)'
+                    : form.closureFormat === 'Только 1-й этаж'
+                      ? '1-й этаж'
+                      : form.closureFormat === 'Посоветуйте, как лучше'
+                        ? 'Зона по совету'
+                        : 'Весь зал (30 000 ₽)'}
+                </span>
+                <span className="shrink-0 font-bold whitespace-nowrap text-[var(--accent-gold-strong)] tabular-nums">
+                  ~{estimateSummary.totalCost.toLocaleString('ru-RU')} ₽
+                </span>
               </div>
-            ) : null}
 
-            {/* ===================== STEP 1: Questions 1–6 ===================== */}
+              <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                {activeStepMeta.subtitle}
+              </p>
+            </div>
+
+            {/* ================= ШАГ 1: Дата и пространство ================= */}
             {step === 0 ? (
-              <div className="space-y-3.5">
-                {/* Live calculator estimate summary strip */}
-                <div className="rounded-xl border border-[var(--border-accent)]/60 bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--accent-gold-strong)]">
-                      Смета из калькулятора:{' '}
-                      {estimateSummary.totalCost.toLocaleString('ru-RU')} ₽
-                    </span>
-                    <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
-                      Предоплата 50% аренды:{' '}
-                      {estimateSummary.prepay.toLocaleString('ru-RU')} ₽
+              <div className="space-y-5">
+                {/* 1. Date & time */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      1. Когда и во сколько планируете?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Укажите примерное время старта и финала — заложим запас на
+                      подготовку.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateField('dateUndecided', true);
+                        updateField('eventDate', '');
+                        setCalendarOpen(false);
+                      }}
+                      className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                        form.dateUndecided || !form.eventDate
+                          ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      <span>Дата ещё не выбрана</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateField('dateUndecided', false);
+                        setCalendarOpen((prev) => !prev || !form.eventDate);
+                      }}
+                      className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                        !form.dateUndecided && form.eventDate
+                          ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      <CalendarDays
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {form.eventDate
+                          ? formatRuDate(form.eventDate)
+                          : 'Выбрать дату'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {calendarOpen && !form.dateUndecided ? (
+                    <BanquetCalendar
+                      compact
+                      selectedDate={form.eventDate || null}
+                      onSelectDate={(iso) => {
+                        updateField('eventDate', iso ?? '');
+                        updateField('dateUndecided', !iso);
+                        banquet.setSelectedDate(iso);
+                        if (iso) setCalendarOpen(false);
+                      }}
+                    />
+                  ) : null}
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {TIME_SLOTS.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => updateField('eventTimeRange', slot)}
+                        className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                          form.eventTimeRange === slot
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* 2. Guests */}
+                <section className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                        2. Сколько гостей ожидается?
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        Примерная цифра поможет рассчитать рассадку, количество
+                        стекла и персонала. Строго 18+.
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-bold whitespace-nowrap text-[var(--accent-gold-strong)] tabular-nums">
+                      {form.guestsUndecided ? 'Уточним' : `${numericGuests} чел.`}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                    {estimateSummary.formatLabel} ({estimateSummary.hours} ч) ·{' '}
-                    Аренда {estimateSummary.rentCost.toLocaleString('ru-RU')} ₽ ·{' '}
-                    {estimateSummary.kitchenSummary}:{' '}
-                    {estimateSummary.kitchenCost.toLocaleString('ru-RU')} ₽
-                    {banquet.state.selectedDate
-                      ? ` · Дата ${formatRuDate(banquet.state.selectedDate)}`
-                      : ''}
-                  </p>
-                  {estimateSummary.customItemsCount > 0 ? (
-                    <p className="mt-1 text-[11px] text-[var(--accent-gold)]">
-                      Выбранные блюда ({estimateSummary.customItemsCount} порц.)
-                      автоматически прикрепятся к брони и ИИ-рекомендациям.
-                    </p>
-                  ) : null}
-                </div>
 
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    1. Название мероприятия / компании{' '}
-                    <span className="text-[var(--accent-gold)]">*</span>
-                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GUEST_RANGE_CHIPS.map((chip) => {
+                      const active =
+                        !form.guestsUndecided &&
+                        ((chip.value === 15 && numericGuests <= 20) ||
+                          (chip.value === 28 &&
+                            numericGuests > 20 &&
+                            numericGuests <= 35) ||
+                          (chip.value === 45 &&
+                            numericGuests > 35 &&
+                            numericGuests <= 50) ||
+                          (chip.value === 55 && numericGuests > 50));
+                      return (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => handleSelectGuestChip(chip.value)}
+                          className={`min-h-[40px] flex-1 basis-[calc(50%-6px)] rounded-xl border px-2 text-xs font-semibold transition-colors sm:basis-auto ${
+                            active
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateField('guestsUndecided', true);
+                        updateField('guestsCount', 'Пока сложно сказать');
+                      }}
+                      className={`min-h-[40px] rounded-xl border px-3 text-xs font-medium transition-colors ${
+                        form.guestsUndecided
+                          ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      Пока сложно сказать
+                    </button>
+                  </div>
+
+                  {!form.guestsUndecided ? (
+                    <input
+                      type="range"
+                      min={BANQUET_MIN_GUESTS}
+                      max={BANQUET_MAX_GUESTS}
+                      value={numericGuests}
+                      onChange={(e) =>
+                        handleSelectGuestChip(Number(e.target.value))
+                      }
+                      aria-label="Количество гостей"
+                      className="w-full accent-[var(--accent-gold)]"
+                    />
+                  ) : null}
+                </section>
+
+                {/* 3. Zone */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      3. Какую зону закрываем под вас?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      1-й этаж — драйв, неон, бар и танцы. 2-й этаж — тихий зал
+                      до 35 чел. (VIP-комнаты изолированы и открыты другим
+                      гостям при аренде только 2-го этажа).
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {BRIEF_CLOSURE_OPTIONS.map((opt) => {
+                      const active = form.closureFormat === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handleSelectVenueTile(opt.value)}
+                          className={`rounded-xl border p-3 text-left transition-colors ${
+                            active
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-accent)]'
+                          }`}
+                        >
+                          <p
+                            className={`text-xs font-semibold ${
+                              active
+                                ? 'text-[var(--accent-gold-strong)]'
+                                : 'text-[var(--ink-primary)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                            {opt.hint}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 4. Occasion (strictly 18+, no minors toggle) */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      4. Какой повод?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Подскажет нам нужную атмосферу и формат сервиса.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {BANQUET_OCCASIONS.map((occ) => (
+                      <button
+                        key={occ}
+                        type="button"
+                        onClick={() => {
+                          updateField('eventName', occ);
+                          banquet.setOccasion(occ);
+                        }}
+                        className={`min-h-[38px] rounded-xl border px-3 text-xs font-medium transition-colors ${
+                          form.eventName === occ
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {occ}
+                      </button>
+                    ))}
+                  </div>
+
                   <input
                     type="text"
                     value={form.eventName}
                     onChange={(e) => updateField('eventName', e.target.value)}
-                    placeholder="Например: Корпоратив «Северсталь» или Юбилей Анны"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
+                    placeholder="Или напишите уточнение (напр., «Юбилей Анны»)"
+                    className="min-h-[42px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
                   />
-                </label>
+                </section>
+              </div>
+            ) : null}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="block space-y-1.5">
-                    <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                      2. Дата мероприятия{' '}
-                      <span className="text-[var(--accent-gold)]">*</span>
-                    </span>
-                    <input
-                      type="date"
-                      min={todayIso}
-                      value={form.eventDate}
-                      onChange={(e) => updateField('eventDate', e.target.value)}
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-gold)] focus:outline-none"
-                    />
-                  </label>
+            {/* ================= ШАГ 2: Рассадка и кухня ================= */}
+            {step === 1 ? (
+              <div className="space-y-5">
+                {/* 1. Seating plan */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      1. Будет ли план рассадки гостей?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Поможет официантам безошибочно и вовремя выносить блюда и
+                      напитки каждому гостю.
+                    </p>
+                  </div>
 
-                  <label className="block space-y-1.5">
-                    <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                      3. Время проведения для гостей{' '}
-                      <span className="text-[var(--accent-gold)]">*</span>
-                    </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {BRIEF_SEATING_PLAN_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('seatingPlan', opt)}
+                        className={`min-h-[42px] rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          form.seatingPlan === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {form.seatingPlan === 'Да, пришлём схему' ? (
                     <input
                       type="text"
-                      value={form.eventTimeRange}
+                      value={form.seatingWishes}
                       onChange={(e) =>
-                        updateField('eventTimeRange', e.target.value)
+                        updateField('seatingWishes', e.target.value)
                       }
-                      placeholder="Например: 18:00 – 01:00"
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
+                      placeholder="Пожелания по столам (напр., общий стол или несколько мягких зон)"
+                      className="min-h-[42px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                    />
+                  ) : null}
+                </section>
+
+                {/* 2. Food serving style + Banquet menu / preset picker */}
+                <section className="space-y-2.5">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      2. Как планируете подавать еду?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      От этого зависит сервировка столов и ритм работы команды в
+                      зале. Без минимального чека по кухне.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {BRIEF_FOOD_SERVING_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('foodServingStyle', opt)}
+                        className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          form.foodServingStyle === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Banquet kitchen mode synced with calculator */}
+                  {form.foodServingStyle !== 'Свой кейтеринг' ? (
+                    <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                      <p className="text-xs font-semibold text-[var(--ink-primary)]">
+                        Расчёт банкетной кухни (шеф Антон Чистяков)
+                      </p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateField('kitchenChoice', 'preset');
+                            banquet.setKitchenMode('preset');
+                          }}
+                          className={`rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-colors ${
+                            form.kitchenChoice === 'preset'
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          Ориентир
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateField('kitchenChoice', 'custom');
+                            banquet.setKitchenMode('custom');
+                          }}
+                          className={`rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-colors ${
+                            form.kitchenChoice === 'custom'
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          Свои блюда
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateField('kitchenChoice', 'chef_help')
+                          }
+                          className={`rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-colors ${
+                            form.kitchenChoice === 'chef_help'
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          Совет шефа
+                        </button>
+                      </div>
+
+                      {form.kitchenChoice === 'preset' ? (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {BANQUET_PRESETS.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => banquet.setPresetId(p.id)}
+                              className={`rounded-lg border px-2 py-1.5 text-center transition-colors ${
+                                banquet.state.presetId === p.id
+                                  ? 'border-[var(--accent-gold)] bg-[var(--bg-surface)] text-[var(--accent-gold-strong)]'
+                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                              }`}
+                            >
+                              <span className="block text-[11px] font-semibold">
+                                {p.title.split('•')[0].trim()}
+                              </span>
+                              <span className="block text-[11px] text-[var(--ink-muted)] tabular-nums">
+                                ~{p.pricePerGuest.toLocaleString('ru-RU')} ₽
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {form.kitchenChoice === 'custom' && onOpenBanquetMenu ? (
+                        <button
+                          type="button"
+                          onClick={onOpenBanquetMenu}
+                          className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--accent-gold-strong)] hover:bg-[var(--bg-accent-soft)]"
+                        >
+                          <UtensilsCrossed
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {banquet.totals.customItemsCount > 0
+                              ? `Выбрано ${banquet.totals.customItemsCount} порц. на ${banquet.totals.kitchenCost.toLocaleString('ru-RU')} ₽ — изменить`
+                              : 'Открыть банкетное меню (черновик сохранится)'}
+                          </span>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </section>
+
+                {/* 3. Own cake / catering conditional block */}
+                <section className="space-y-2">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+                    <div>
+                      <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+                        Принесём свой торт или закуски
+                      </span>
+                      <span className="block text-[11px] text-[var(--ink-muted)]">
+                        Освободим место в холодильнике и подготовим тарелки,
+                        приборы и нож без доплат
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={showOwnFoodDetails}
+                      onChange={(e) =>
+                        updateField('hasOwnCakeOrFood', e.target.checked)
+                      }
+                      className="h-5 w-5 shrink-0 accent-[var(--accent-gold)]"
                     />
                   </label>
-                </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="block space-y-1.5">
-                    <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                      4. Время заезда организаторов / подрядчиков
-                    </span>
+                  {showOwnFoodDetails ? (
+                    <div className="space-y-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-3.5">
+                      <p className="text-xs font-semibold text-[var(--accent-gold-strong)]">
+                        Детали по своей еде и торту
+                      </p>
+                      <div className="space-y-1.5">
+                        {BRIEF_OWN_FOOD_CHECKLIST.map((item) => {
+                          const checked = form.ownFoodChecklist.includes(item);
+                          return (
+                            <label
+                              key={item}
+                              className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--ink-secondary)]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  toggleStringInArray('ownFoodChecklist', item)
+                                }
+                                className="h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
+                              />
+                              <span>{item}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="text"
+                        value={form.foodCateringCake}
+                        onChange={(e) =>
+                          updateField('foodCateringCake', e.target.value)
+                        }
+                        placeholder="Во сколько привезёте торт или комментарий (необязательно)"
+                        className="mt-1 min-h-[40px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                      />
+                    </div>
+                  ) : null}
+                </section>
+
+                {/* 4. VIP / Allergies */}
+                <section className="space-y-2">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+                    <div>
+                      <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+                        Есть VIP-гости, именинник или аллергии / непьющие гости
+                      </span>
+                      <span className="block text-[11px] text-[var(--ink-muted)]">
+                        Предупредим кухню и бар заранее, чтобы каждый чувствовал
+                        себя комфортно
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={form.hasVipOrAllergies}
+                      onChange={(e) =>
+                        updateField('hasVipOrAllergies', e.target.checked)
+                      }
+                      className="h-5 w-5 shrink-0 accent-[var(--accent-gold)]"
+                    />
+                  </label>
+
+                  {form.hasVipOrAllergies ? (
+                    <textarea
+                      rows={2}
+                      value={form.vipOrAllergies}
+                      onChange={(e) =>
+                        updateField('vipOrAllergies', e.target.value)
+                      }
+                      placeholder="Например: именинник за главным столом, 2 гостя не едят орехи"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                    />
+                  ) : null}
+                </section>
+              </div>
+            ) : null}
+
+            {/* ================= ШАГ 3: Бар, напитки и кальяны ================= */}
+            {step === 2 ? (
+              <div className="space-y-5">
+                {/* 1. Alcohol */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      1. Как поступим с алкоголем?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Можно принести свой (пробковый сбор: вино 400 ₽, крепкий
+                      500 ₽) или работать по карте нашего бара.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {BRIEF_ALCOHOL_OPTIONS.map((opt) => {
+                      const active = form.alcoholFormat === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => updateField('alcoholFormat', opt.value)}
+                          className={`rounded-xl border p-3 text-left transition-colors ${
+                            active
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+                          }`}
+                        >
+                          <p
+                            className={`text-xs font-semibold ${
+                              active
+                                ? 'text-[var(--accent-gold-strong)]'
+                                : 'text-[var(--ink-primary)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                            {opt.hint}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Conditional care block */}
+                  {showOwnAlcoholDetails ? (
+                    <div className="space-y-3 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-3.5">
+                      <div>
+                        <p className="text-xs font-semibold text-[var(--accent-gold-strong)]">
+                          Забота о ваших напитках
+                        </p>
+                        <p className="text-[11px] text-[var(--ink-muted)]">
+                          Всё примем по списку, охладим заранее и красиво
+                          подадим.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        {BRIEF_ALCOHOL_CARE_CHECKLIST.map((item) => {
+                          const checked = form.alcoholCareOptions.includes(
+                            item.id,
+                          );
+                          return (
+                            <label
+                              key={item.id}
+                              className="flex cursor-pointer items-start gap-2.5 text-xs"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  toggleStringInArray(
+                                    'alcoholCareOptions',
+                                    item.id,
+                                  )
+                                }
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
+                              />
+                              <span>
+                                <span className="block font-medium text-[var(--ink-primary)]">
+                                  {item.label}
+                                </span>
+                                <span className="block text-[11px] text-[var(--ink-muted)]">
+                                  {item.hint}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <div className="border-t border-[var(--border-subtle)] pt-2.5">
+                        <p className="text-xs font-semibold text-[var(--ink-primary)]">
+                          Как подавать бутылки?
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {BRIEF_BOTTLE_SERVING_OPTIONS.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() =>
+                                updateField('alcoholBottleServing', opt)
+                              }
+                              className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                                form.alcoholBottleServing === opt
+                                  ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </section>
+
+                {/* 2. Hookah */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      2. Кальяны на мероприятии
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Заранее закрепим мастеров и при необходимости оставим один
+                      этаж без дыма.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {BRIEF_HOOKAH_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('hookahFormat', opt)}
+                        className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          form.hookahFormat === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {form.hookahFormat === 'Включаем в общий бюджет' ||
+                  form.hookahFormat === 'Нужна некурящая зона' ? (
+                    <input
+                      type="text"
+                      value={form.hookahLimitAndZones}
+                      onChange={(e) =>
+                        updateField('hookahLimitAndZones', e.target.value)
+                      }
+                      placeholder="Например: до 6 кальянов в общий счёт, 2-й этаж — некурящий"
+                      className="min-h-[42px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                    />
+                  ) : null}
+                </section>
+
+                {/* 3. Extra bar orders policy (NEW grey zone from microcopy file) */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      3. Если гости захотят заказать дополнительно на баре
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Чтобы в конце вечера не было сюрпризов в итоговом чеке.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {BRIEF_EXTRA_BAR_POLICY_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('extraBarOrdersPolicy', opt)}
+                        className={`min-h-[42px] rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          form.extraBarOrdersPolicy === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {/* ================= ШАГ 4: Программа, техника и атмосфера ================= */}
+            {step === 3 ? (
+              <div className="space-y-5">
+                {/* 1. Program multi-chips */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      1. Что будет в программе вечера?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Можно выбрать несколько пунктов — выстроим плавный тайминг
+                      без накладок между кухней и ведущим.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {BRIEF_PROGRAM_ELEMENTS.map((item) => {
+                      const active = form.programElements.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() =>
+                            toggleStringInArray('programElements', item)
+                          }
+                          className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            active
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          {active ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : null}
+                          <span>{item}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 2. Conditional Tech & Contractors */}
+                {showTechAndContractors ? (
+                  <section className="space-y-3 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-3.5">
+                    <div>
+                      <h3 className="text-xs font-semibold text-[var(--accent-gold-strong)]">
+                        Техника и подрядчики
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                        Подготовим розетки, техническую зону и проверим файлы за
+                        1–2 дня до старта.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {BRIEF_EQUIPMENT_SOURCE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => updateField('equipmentSource', opt)}
+                          className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                            form.equipmentSource === opt
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs">
+                      <span className="text-[var(--ink-primary)]">
+                        Нужно предусмотреть питание / зону отдыха для ведущего,
+                        диджея или фотографа
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={form.contractorHospitality}
+                        onChange={(e) =>
+                          updateField('contractorHospitality', e.target.checked)
+                        }
+                        className="h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
+                      />
+                    </label>
+
                     <input
                       type="text"
                       value={form.setupArrivalTime}
                       onChange={(e) =>
                         updateField('setupArrivalTime', e.target.value)
                       }
-                      placeholder="Например: 16:30 (декор и DJ)"
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
+                      placeholder="Во сколько заезд подрядчиков на настройку? (необязательно)"
+                      className="min-h-[40px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
                     />
-                  </label>
+                  </section>
+                ) : null}
 
-                  <label className="block space-y-1.5">
-                    <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                      5. Количество гостей (точное или диапазон){' '}
-                      <span className="text-[var(--accent-gold)]">*</span>
-                    </span>
+                {/* 3. Conditional Decor block */}
+                {showDecorBlock ? (
+                  <section className="space-y-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-3.5">
+                    <div>
+                      <h3 className="text-xs font-semibold text-[var(--accent-gold-strong)]">
+                        Пара слов про декор
+                      </h3>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                        Шары и фотозону удобно монтировать за 1–2 часа до
+                        старта. Чтобы сохранить интерьер, просим не использовать
+                        конфетти, блёстки и хлопушки.
+                      </p>
+                    </div>
+
                     <input
                       type="text"
-                      value={form.guestsCount}
+                      value={form.decorAndPhotozone}
                       onChange={(e) =>
-                        updateField('guestsCount', e.target.value)
+                        updateField('decorAndPhotozone', e.target.value)
                       }
-                      placeholder="Например: 35–40 чел."
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
+                      placeholder="Что планируете привезти и во сколько монтаж? (необязательно)"
+                      className="min-h-[40px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
                     />
-                  </label>
-                </div>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    6. Ответственное лицо на площадке (ЛПР): ФИО и телефон{' '}
-                    <span className="text-[var(--accent-gold)]">*</span>
-                  </span>
-                  <input
-                    type="text"
-                    value={form.decisionMaker}
-                    onChange={(e) =>
-                      updateField('decisionMaker', e.target.value)
-                    }
-                    placeholder="Например: Иванова Мария, +7 (900) 000-00-00"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                  <span className="block text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                    Единственный человек, уполномоченный менять тайминг и
-                    согласовывать доп. расходы в день банкета.
-                  </span>
-                </label>
+                  </section>
+                ) : null}
               </div>
             ) : null}
 
-            {/* ===================== STEP 2: Questions 7–9 ===================== */}
-            {step === 1 ? (
-              <div className="space-y-4">
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    7. Формат закрытия площадки
-                  </legend>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {BRIEF_CLOSURE_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('closureFormat', option)}
-                        className={`flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.closureFormat === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.closureFormat === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-[var(--ink-muted)]">
-                    1-й этаж: барная стойка, активная зона, танцы, неон. 2-й
-                    этаж: камерный лаундж, диваны, проектор, свечи.
-                  </p>
-                </fieldset>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    8. Пожелания по рассадке и использованию этажей
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={form.seatingWishes}
-                    onChange={(e) =>
-                      updateField('seatingWishes', e.target.value)
-                    }
-                    placeholder="Например: банкетная рассадка на 2-м этаже, фуршет и танцпол на 1-м, нужна ли перестановка мебели, где зона ведущего"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    9. Декор и фотозона
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={form.decorAndPhotozone}
-                    onChange={(e) =>
-                      updateField('decorAndPhotozone', e.target.value)
-                    }
-                    placeholder="Будут ли шары, фотозона, цветы, во сколько приедут декораторы на монтаж"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                  <div className="flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                    <AlertTriangle
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Обратите внимание: конфетти, блёстки, хлопушки, пиротехника
-                      и крепление декора на скотч/гвозди к стенам запрещены.
-                    </span>
-                  </div>
-                </label>
-              </div>
-            ) : null}
-
-            {/* ===================== STEP 3: Questions 10–11 ===================== */}
-            {step === 2 ? (
-              <div className="space-y-4">
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    10. Нужен ли велком-дринк и обслуживание на входе?
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_WELCOME_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('welcomeDrink', option)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.welcomeDrink === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.welcomeDrink === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-
-                  {showWelcomeGlasswareNote ? (
-                    <div className="flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3 py-2 text-[11px] text-[var(--ink-secondary)]">
-                      <Sparkles
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Отмечено {guestEstimate}+ гостей и велком: бар заранее
-                        подготовит необходимое количество фужеров и лёд.
-                      </span>
-                    </div>
-                  ) : null}
-                </fieldset>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    11. Официальная часть и ключевые точки программы («Время —
-                    Событие»)
-                  </span>
-                  <textarea
-                    rows={5}
-                    value={form.programTimeline}
-                    onChange={(e) =>
-                      updateField('programTimeline', e.target.value)
-                    }
-                    placeholder={
-                      'Например:\n18:00 — сбор гостей и велком\n18:30 — официальная часть и тосты\n19:30 — подача горячего\n21:00 — вынос торта\n21:30 — диджей и танцы, переход на пластик\n01:00 — финал'
-                    }
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                  <span className="block text-[11px] text-[var(--ink-muted)]">
-                    Укажите ориентировочные слоты: сбор гостей, официальная
-                    часть, работа ведущего, вынос горячего/торта, начало танцев,
-                    финал.
-                  </span>
-                </label>
-              </div>
-            ) : null}
-
-            {/* ===================== STEP 4: Questions 12–17 ===================== */}
-            {step === 3 ? (
-              <div className="space-y-4">
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    12. Алкоголь на мероприятии
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_ALCOHOL_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('alcoholFormat', option)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.alcoholFormat === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.alcoholFormat === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-[var(--ink-muted)]">
-                    Ориентир пробкового сбора: 400 ₽ — вино / игристое, 500 ₽ —
-                    крепкий алкоголь (за бутылку).
-                  </p>
-                </fieldset>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    13. Если алкоголь свой — когда планируете его привезти?
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_ALCOHOL_DELIVERY_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() =>
-                          updateField('alcoholDeliveryTiming', option)
-                        }
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.alcoholDeliveryTiming === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.alcoholDeliveryTiming === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-
-                  {showChillingWarning ? (
-                    <div className="flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--ink-primary)]">
-                      <AlertTriangle
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Важно: если привезти игристое и белое вино вместе с
-                        гостями, оно не успеет охладиться. Рекомендуем
-                        согласовать доставку накануне или утром в день банкета.
-                      </span>
-                    </div>
-                  ) : null}
-                </fieldset>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    14. Нужно ли приготовление коктейлей на баре из алкоголя
-                    гостей?
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_COCKTAILS_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() =>
-                          updateField('guestAlcoholCocktails', option)
-                        }
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.guestAlcoholCocktails === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.guestAlcoholCocktails === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    15. Предзаказ соков и газировки (вкусы и количество литров)
-                  </span>
-                  <textarea
-                    rows={2}
-                    value={form.drinksPreorder}
-                    onChange={(e) =>
-                      updateField('drinksPreorder', e.target.value)
-                    }
-                    placeholder="Например: сок апельсин 4 л, вишня 4 л, яблоко 2 л, кола 6 л"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                  <span className="block text-[11px] text-[var(--ink-muted)]">
-                    Ориентир: соки 2 л (ананас, яблоко, вишня, апельсин) — 500 ₽;
-                    газировка 2 л — 400 ₽.
-                  </span>
-                </label>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    16. Посуда (стекло / пластик)
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_GLASSWARE_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('glasswareFormat', option)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.glasswareFormat === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.glasswareFormat === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    17. Еда, кейтеринг и торт
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={form.foodCateringCake}
-                    onChange={(e) =>
-                      updateField('foodCateringCake', e.target.value)
-                    }
-                    placeholder="Наше банкетное меню или кейтеринг, нужно ли место в холодильнике под торт, нужна ли посуда/приборы/нож для торта, кто отвечает за вынос"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
-              </div>
-            ) : null}
-
-            {/* ===================== STEP 5: Questions 18–19 ===================== */}
+            {/* ================= ШАГ 5: Контакт и статус запроса ================= */}
             {step === 4 ? (
               <div className="space-y-4">
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    18. Формат заказа и оплаты кальянов
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_HOOKAH_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('hookahFormat', option)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.hookahFormat === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.hookahFormat === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    19. Лимит по кальянам и наличие некурящих зон
-                  </span>
-                  <input
-                    type="text"
-                    value={form.hookahLimitAndZones}
-                    onChange={(e) =>
-                      updateField('hookahLimitAndZones', e.target.value)
-                    }
-                    placeholder="Например: До 10 чаш в общий счёт; 2-й этаж держим без дыма до 20:00"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
-              </div>
-            ) : null}
-
-            {/* ===================== STEP 6: Questions 20–23 ===================== */}
-            {step === 5 ? (
-              <div className="space-y-4">
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    20. Подрядчики (ведущий, диджей, фотограф и др.)
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={form.contractors}
-                    onChange={(e) => updateField('contractors', e.target.value)}
-                    placeholder="Кто будет, имена/телефоны и точное время работы на площадке"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    21. Оборудование и музыка (отметьте нужное)
-                  </legend>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {BRIEF_EQUIPMENT_OPTIONS.map((option) => {
-                      const checked = form.equipmentNeeds.includes(option);
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          role="checkbox"
-                          aria-checked={checked}
-                          onClick={() => toggleEquipment(option)}
-                          className={`flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors ${
-                            checked
-                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                              : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                          }`}
-                        >
-                          <span>{option}</span>
-                          <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                              checked
-                                ? 'border-[var(--accent-gold)] bg-[var(--accent-gold)] text-[var(--ink-on-gold)]'
-                                : 'border-[var(--border-strong)]'
-                            }`}
-                          >
-                            {checked ? <Check className="h-3 w-3" /> : null}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-semibold text-[var(--ink-primary)]">
-                    22. Планируется ли караоке или другие доп. активности?
-                  </legend>
-                  <div className="space-y-2">
-                    {BRIEF_KARAOKE_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => updateField('karaokeOrExtra', option)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
-                          form.karaokeOrExtra === option
-                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-accent)]'
-                        }`}
-                      >
-                        <span>{option}</span>
-                        {form.karaokeOrExtra === option ? (
-                          <Check className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                {showTechDeadlineNote ? (
-                  <div className="flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--ink-primary)]">
-                    <AlertTriangle
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Для караоке и стороннего оборудования обязательна
-                      техническая проверка на площадке минимум за 2 дня до
-                      банкета.
+                {/* Summary Check */}
+                <div className="rounded-2xl border border-[var(--border-accent)] bg-[var(--bg-elevated)] p-4 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">Мероприятие</span>
+                    <span className="font-semibold text-[var(--ink-primary)]">
+                      {form.eventName || 'Закрытый вечер'} ·{' '}
+                      {form.guestsUndecided
+                        ? 'число уточним'
+                        : `${numericGuests} гост.`}
                     </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">Дата и зона</span>
+                    <span className="font-semibold text-[var(--ink-primary)]">
+                      {form.dateUndecided || !form.eventDate
+                        ? 'В выборе'
+                        : formatRuDate(form.eventDate)}{' '}
+                      ·{' '}
+                      {form.closureFormat === 'Только 2-й этаж'
+                        ? '2-й этаж'
+                        : form.closureFormat === 'Только 1-й этаж'
+                          ? '1-й этаж'
+                          : form.closureFormat === 'Посоветуйте, как лучше'
+                            ? 'По совету'
+                            : 'Весь зал'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+                    <span className="font-semibold text-[var(--ink-primary)]">
+                      Ориентир сметы (PDF)
+                    </span>
+                    <span className="text-base font-bold whitespace-nowrap text-[var(--accent-gold-strong)] tabular-nums">
+                      {estimateSummary.totalCost.toLocaleString('ru-RU')} ₽
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">
+                      Предоплата 50% аренды
+                    </span>
+                    <span className="font-semibold whitespace-nowrap text-[var(--ink-primary)] tabular-nums">
+                      {estimateSummary.prepay.toLocaleString('ru-RU')} ₽
+                    </span>
+                  </div>
+                </div>
+
+                {pendingClarifications.length > 0 ? (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+                    <p className="font-semibold text-[var(--accent-gold-strong)]">
+                      Спокойно уточним позже с менеджером (
+                      {pendingClarifications.length}):
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[var(--ink-muted)]">
+                      {pendingClarifications.slice(0, 4).join(' · ')}
+                      {pendingClarifications.length > 4
+                        ? ` и ещё ${pendingClarifications.length - 4}`
+                        : ''}
+                    </p>
                   </div>
                 ) : null}
 
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    23. Когда пришлёте плейлист и медиаматериалы на проверку?
-                  </span>
-                  <input
-                    type="text"
-                    value={form.playlistDeadline}
-                    onChange={(e) =>
-                      updateField('playlistDeadline', e.target.value)
-                    }
-                    placeholder="Дедлайн: минимум за 2–3 дня до мероприятия"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
-              </div>
-            ) : null}
+                {/* 1. Readiness stage */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      1. На каком этапе вы сейчас?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Не обязывает к брони — просто помогает нам ответить
+                      точнее.
+                    </p>
+                  </div>
 
-            {/* ===================== STEP 7: Questions 24–25 + Review ===================== */}
-            {step === 6 ? (
-              <div className="space-y-4">
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
-                    24. Способ оплаты и реквизиты
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={form.paymentAndRequisites}
-                    onChange={(e) =>
-                      updateField('paymentAndRequisites', e.target.value)
-                    }
-                    placeholder="Наличные / перевод / счёт на юрлицо; если по счёту — укажите реквизиты организации и контакт бухгалтера"
-                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-gold)] focus:outline-none"
-                  />
-                </label>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {BRIEF_READINESS_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('readinessStage', opt)}
+                        className={`min-h-[42px] rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          form.readinessStage === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
-                {/* Combined booking + calculator estimate review card */}
-                <div className="space-y-3 rounded-xl border border-[var(--border-accent)]/60 bg-[var(--bg-surface)] p-3.5 text-xs">
-                  <p className="font-semibold text-[var(--accent-gold-strong)]">
-                    Итоговая сводка бронирования перед отправкой в Telegram
-                  </p>
-                  <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    <div>
-                      <dt className="text-[var(--ink-muted)]">Мероприятие:</dt>
-                      <dd className="font-medium text-[var(--ink-primary)]">
-                        {form.eventName.trim() || 'Не указано'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--ink-muted)]">Дата и время:</dt>
-                      <dd className="font-medium text-[var(--ink-primary)] tabular-nums">
-                        {formatDateRu(form.eventDate)} ·{' '}
-                        {form.eventTimeRange.trim() || '—'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--ink-muted)]">Гости и формат:</dt>
-                      <dd className="font-medium text-[var(--ink-primary)]">
-                        {form.guestsCount.trim() || '—'} · {form.closureFormat}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--ink-muted)]">ЛПР на площадке:</dt>
-                      <dd className="font-medium text-[var(--ink-primary)]">
-                        {form.decisionMaker.trim() || 'Не указан'}
-                      </dd>
-                    </div>
-                  </dl>
+                {/* 2. Main contact */}
+                <section className="space-y-2.5">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      2. Кто главный контакт по мероприятию?
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Все организационные решения и тайминги будем согласовывать
+                      только с вами, чтобы избежать путаницы.
+                    </p>
+                  </div>
 
-                  <div className="border-t border-[var(--border-subtle)] pt-2.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-[var(--ink-muted)]">
-                        Аренда ({estimateSummary.formatLabel},{' '}
-                        {estimateSummary.hours} ч):
-                      </span>
-                      <span className="font-medium text-[var(--ink-primary)] tabular-nums">
-                        {estimateSummary.rentCost.toLocaleString('ru-RU')} ₽
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-[var(--ink-muted)]">
-                        Кухня ({estimateSummary.kitchenSummary}):
-                      </span>
-                      <span className="font-medium text-[var(--ink-primary)] tabular-nums">
-                        {estimateSummary.kitchenCost.toLocaleString('ru-RU')} ₽
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
-                      <span className="font-semibold text-[var(--ink-primary)]">
-                        Итого по смете:
-                      </span>
-                      <span className="text-sm font-bold text-[var(--accent-gold-strong)] tabular-nums">
-                        {estimateSummary.totalCost.toLocaleString('ru-RU')} ₽
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
-                      <span>Предоплата 50% от аренды для фиксации даты:</span>
-                      <span className="font-semibold text-[var(--ink-secondary)] tabular-nums">
-                        {estimateSummary.prepay.toLocaleString('ru-RU')} ₽
-                      </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={form.contactName}
+                      onChange={(e) =>
+                        updateField('contactName', e.target.value)
+                      }
+                      placeholder="Ваше имя"
+                      autoComplete="name"
+                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={form.contactValue}
+                      onChange={(e) =>
+                        updateField('contactValue', e.target.value)
+                      }
+                      placeholder="Телефон или @telegram"
+                      autoComplete="tel"
+                      className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[var(--ink-muted)]">
+                      Как удобнее ответить:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CONTACT_CHANNEL_OPTIONS.map((ch) => (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() =>
+                            updateField('preferredContactChannel', ch)
+                          }
+                          className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                            form.preferredContactChannel === ch
+                              ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] text-[var(--accent-gold-strong)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          {ch}
+                        </button>
+                      ))}
                     </div>
                   </div>
+                </section>
+
+                {/* 3. Payment */}
+                <section className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      3. Удобный способ оплаты
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                    {BRIEF_PAYMENT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateField('paymentMethod', opt)}
+                        className={`min-h-[42px] rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          form.paymentMethod === opt
+                            ? 'border-[var(--accent-gold)] bg-[var(--bg-accent-soft)] font-semibold text-[var(--accent-gold-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {form.paymentMethod === 'По счёту от юрлица' ? (
+                    <div>
+                      <input
+                        type="text"
+                        value={form.paymentAndRequisites}
+                        onChange={(e) =>
+                          updateField('paymentAndRequisites', e.target.value)
+                        }
+                        placeholder="ИНН или карточка организации"
+                        className="min-h-[42px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                      />
+                      <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                        Можно прислать позже в переписке.
+                      </p>
+                    </div>
+                  ) : null}
+                </section>
+
+                {/* 4. Additional wishes */}
+                <section className="space-y-1.5">
+                  <label
+                    htmlFor="brief-additional-wishes"
+                    className="block text-sm font-semibold text-[var(--ink-primary)]"
+                  >
+                    4. Пожелания или вопросы{' '}
+                    <span className="text-xs font-normal text-[var(--ink-muted)]">
+                      (необязательно)
+                    </span>
+                  </label>
+                  <textarea
+                    id="brief-additional-wishes"
+                    rows={2}
+                    value={form.additionalWishes}
+                    onChange={(e) =>
+                      updateField('additionalWishes', e.target.value)
+                    }
+                    placeholder="Например: нужна помощь с поиском ведущего или есть особые пожелания по музыке"
+                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--border-accent)] focus:outline-none"
+                  />
+                </section>
+
+                {/* Consent & 18+ */}
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--ink-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={form.rulesConfirmed}
+                      onChange={(e) =>
+                        updateField('rulesConfirmed', e.target.checked)
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
+                    />
+                    <span>
+                      Учитываю, что площадка работает строго 18+ (без
+                      несовершеннолетних).
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--ink-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={form.consent152fz}
+                      onChange={(e) =>
+                        updateField('consent152fz', e.target.checked)
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
+                    />
+                    <span>
+                      Согласен(на) на{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onOpenLegalModal('consent');
+                        }}
+                        className="text-[var(--accent-gold-strong)] underline underline-offset-2"
+                      >
+                        обработку персональных данных
+                      </button>
+                      .
+                    </span>
+                  </label>
                 </div>
-
-                {/* Question 25 required checkbox */}
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-accent-soft)] p-3 text-xs leading-relaxed text-[var(--ink-primary)]">
-                  <input
-                    type="checkbox"
-                    checked={form.rulesConfirmed}
-                    onChange={(e) =>
-                      updateField('rulesConfirmed', e.target.checked)
-                    }
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
-                  />
-                  <span>
-                    <strong className="font-semibold">
-                      25. Подтверждение правил (строго 18+):{' '}
-                    </strong>
-                    Подтверждаю, что все гости старше 18 лет, анкета заполнена
-                    точно, а любые изменения в день мероприятия согласуются
-                    строго через указанного ЛПР.
-                  </span>
-                </label>
-
-                {/* 152-FZ Consent checkbox */}
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  <input
-                    type="checkbox"
-                    checked={form.consent152fz}
-                    onChange={(e) =>
-                      updateField('consent152fz', e.target.checked)
-                    }
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]"
-                  />
-                  <span>
-                    Даю{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenLegalModal('consent')}
-                      className="font-medium text-[var(--accent-gold-strong)] underline underline-offset-2"
-                    >
-                      согласие на обработку персональных данных
-                    </button>{' '}
-                    согласно{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenLegalModal('privacy')}
-                      className="font-medium text-[var(--accent-gold-strong)] underline underline-offset-2"
-                    >
-                      Политике ПДн
-                    </button>{' '}
-                    (152-ФЗ).
-                  </span>
-                </label>
               </div>
             ) : null}
 
-            {/* Footer step navigation */}
-            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5">
+            {/* Micro-reassurance footer note */}
+            {step < QUIZ_STEPS.length - 1 ? (
+              <p className="text-center text-[11px] italic text-[var(--ink-subtle)]">
+                Не знаете точный ответ? Выбирайте «Пока не решили» — спокойно
+                обсудим позже.
+              </p>
+            ) : null}
+
+            {/* Error Banner */}
+            {errorMessage ? (
+              <div className="flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--status-closed)_35%,transparent)] bg-[var(--status-closed-bg)] px-3.5 py-2.5 text-xs text-[var(--status-closed)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{errorMessage}</span>
+              </div>
+            ) : null}
+
+            {/* Navigation Footer */}
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
               {step > 0 ? (
                 <button
                   type="button"
-                  onClick={() => goToStep(step - 1)}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-accent)]"
+                  onClick={() => handleGoToStep(step - 1)}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] sm:text-sm"
                 >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Назад</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-[var(--ink-muted)]">
-                  * Обязательные поля
-                </span>
-              )}
-
-              {step < BRIEF_STEPS.length - 1 ? (
                 <button
                   type="button"
-                  onClick={() => goToStep(step + 1)}
-                  className="lounge-gold-cta inline-flex min-h-[46px] items-center gap-1.5 rounded-xl px-5 text-sm font-semibold transition-opacity hover:opacity-95"
+                  onClick={handleResetDraft}
+                  className="inline-flex min-h-[42px] items-center gap-1 rounded-xl px-2.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
-                  <span>Далее</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Сбросить</span>
+                </button>
+              )}
+
+              {step < QUIZ_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => handleGoToStep(step + 1)}
+                  className="lounge-gold-cta inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold sm:flex-none sm:px-6"
+                >
+                  <span>Дальше</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleSubmit()}
-                  className="lounge-gold-cta inline-flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-sm font-semibold transition-opacity hover:opacity-95 disabled:opacity-60"
+                  className="lounge-gold-cta inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-semibold leading-snug disabled:opacity-60"
                 >
                   {submitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <>
+                      <Loader2
+                        className="h-4 w-4 shrink-0 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {submitStage === 'ai'
+                          ? 'Готовим рекомендации…'
+                          : 'Отправляем бриф…'}
+                      </span>
+                    </>
                   ) : (
-                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <>
+                      <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Отправить бриф и получить расчёт</span>
+                    </>
                   )}
-                  <span>
-                    {submitStage === 'ai'
-                      ? 'Готовим рекомендации ИИ…'
-                      : submitStage === 'sending'
-                        ? 'Отправляем бронь в Telegram…'
-                        : 'Завершить бронирование и отправить управляющему'}
-                  </span>
                 </button>
               )}
             </div>

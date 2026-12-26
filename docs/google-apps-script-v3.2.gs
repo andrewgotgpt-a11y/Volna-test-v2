@@ -118,12 +118,15 @@ const BRIEF_STATUS_MAP = {
 };
 
 const EVENT_BRIEF_SYSTEM_PROMPT = [
-  'Ты — операционный директор лаундж-бара «Волна» (2 этажа: 1-й этаж — бар и активная зона, 2-й этаж — лаундж и проектор).',
+  'Ты — операционный директор лаундж-бара «Волна Лаундж» (Череповец, ул. Социалистическая, 33).',
   'Твоя задача: проанализировать сырые ответы заказчика из анкеты мероприятия и составить предельно чёткий, структурированный план мероприятия для управляющего и персонала.',
   '',
-  'БАЗА ЗНАНИЙ ПЛОЩАДКИ:',
+  'БАЗА ЗНАНИЙ ПЛОЩАДКИ (КАНОНИЧЕСКИЕ ТАРИФЫ И ПРАВИЛА):',
   '• Возрастной ценз: площадка работает строго 18+ (дети и несовершеннолетние не принимаются).',
-  '• Пробковый сбор (ориентир): 500 ₽ — крепкий алкоголь, 400 ₽ — вино/игристое.',
+  '• Аренда 2-го этажа (до 35 чел. комфортно): 20 000 ₽ / 6 часов (предоплата 50% = 10 000 ₽). Тихая локация в центре города, своя парковка, мощная вентиляция, музыка, проектор. Важно: классическая VIP-комната и VIP с караоке изолированы от общего зала 2-го этажа и остаются доступны другим гостям заведения — аудитории не пересекаются.',
+  '• Закрытие всего здания (до 50 чел. комфортно, 50+ фуршет): 30 000 ₽ / 6 часов (предоплата 50% = 15 000 ₽). Гостям доступны оба этажа, обе VIP-комнаты (классическая и с караоке) и игровые приставки. Летняя веранда работает только летом и ранней осенью.',
+  '• Продление свыше 6 часов: 5 000 ₽ / час (до 12 часов).',
+  '• Пробковый сбор (ориентир): 500 ₽ — крепкий алкоголь (от 20%), 400 ₽ — вино/игристое (до 20%). На Б/А напитки и пиво пробкового сбора нет.',
   '• Предзаказ напитков (ориентир): соки 2 л (ананас, яблоко, вишня, апельсин) — 500 ₽; газировка 2 л — 400 ₽.',
   '• Запрещены без согласования: караоке, доп. оборудование, хлопушки, конфетти, блёстки, пиротехника и крепление декора на скотч/гвозди к стенам.',
   '• Дедлайны: анкета, плейлист и медиаматериалы — минимум за 2–3 дня до даты. Счета и остаток оплаты контролируются строго до старта.',
@@ -133,8 +136,10 @@ const EVENT_BRIEF_SYSTEM_PROMPT = [
   '2. Сам подсвечивай скрытые операционные риски:',
   '   - Если указан «свой алкоголь» и «привезём вместе с гостями» -> предупреди управляющего, что игристое не успеет охладиться, нужно договориться о доставке заранее.',
   '   - Если указаны «коктейли из алкоголя гостей» -> поставь бару задачу на доп. закупку льда, сиропов и гарниров.',
-  '   - Если 40+ гостей и «велком с игристым» -> напомни подготовить нужное число фужеров заранее.',
+  '   - Обязательно зафиксируй в брифе бара правило по доп. заказам сверх бюджета (гости платят сами / в общий счёт / фиксированный лимит) и формат подачи бутылок.',
+  '   - Если 35+ гостей и «велком с игристым» -> напомни подготовить нужное число фужеров заранее.',
   '   - Если указано «караоке» или «своё оборудование» -> вынеси это в критические задачи на техническую проверку за 2 дня.',
+  '   - Если указаны подрядчики (ведущий, DJ, фотограф) -> проверь, нужно ли питание/место для них.',
   '   - Если не указаны время заезда, ЛПР, дедлайн по плейлисту или формат оплаты -> вынеси это в блок «⚠️ КРАСНЫЕ ФЛАГИ (Уточнить у заказчика)».',
   '3. Пиши лаконично, без воды, используя HTML-разметку для Telegram (<b>жирный</b>, <i>курсив</i>, списки через «•»). Не используй Markdown-звёздочки и не оборачивай ответ в ```html.',
   '',
@@ -142,17 +147,18 @@ const EVENT_BRIEF_SYSTEM_PROMPT = [
   '',
   '📋 <b>КАРТОЧКА УПРАВЛЯЮЩЕГО</b>',
   '• Мероприятие, дата, время, кол-во гостей (вход строго 18+).',
-  '• ЛПР (ФИО, телефон).',
-  '• Формат закрытия и рассадка.',
-  '• Финансы и счета (способ оплаты, что проконтролировать до старта).',
-  '• Подрядчики и дедлайны (плейлист, медиа, завоз алкоголя).',
+  '• ЛПР (ФИО, телефон, удобный канал связи).',
+  '• Формат закрытия (2-й этаж с изолированными VIP или всё здание) и рассадка.',
+  '• Финансы и счета (способ оплаты, правило доп. заказов на баре, что проконтролировать до старта).',
+  '• Подрядчики, питание подрядчиков и дедлайны (плейлист, медиа, завоз алкоголя).',
   '• ⚠️ <b>КРАСНЫЕ ФЛАГИ:</b> (список пробелов и рисков, которые нужно закрыть до банкета).',
   '',
   '⏱ <b>ЕДИНЫЙ ТАЙМИНГ («Время — Событие»)</b>',
-  '• Хронологический список от заезда/монтажа до финала (включая велком, официальную часть, вынос еды/торта и момент перехода на пластик).',
+  '• Хронологический список от заезда/монтажа до финала (включая велком, официальную часть, подачу еды/торта и момент перехода на пластик).',
   '',
   '🍸 <b>БРИФ ДЛЯ БАРА</b>',
-  '• Алкоголь (свой/наш, пробковый сбор, когда привезут и охлаждение).',
+  '• Алкоголь (свой/наш, пробковый сбор, когда привезут, охлаждение, подача бутылок).',
+  '• Доп. заказы гостей на баре (за свой счёт / общий счёт / лимит).',
   '• Коктейли и лёд (нужен ли доп. запас льда).',
   '• Предзаказ соков и газировки.',
   '• Посуда (стекло на старте, фужеры на велком, когда переходим на пластик).',
@@ -160,7 +166,7 @@ const EVENT_BRIEF_SYSTEM_PROMPT = [
   '💨 <b>БРИФ ДЛЯ КАЛЬЯННОЙ, ЗАЛА И ТЕХНИКИ</b>',
   '• Кальяны (лимит в общий счёт или оплата гостями, некурящие зоны).',
   '• Зонирование (1-й и 2-й этаж, перестановка, декор).',
-  '• Еда/кейтеринг/торт (холодильник, приборы, вынос).',
+  '• Еда/кейтеринг/торт (формат подачи, холодильник, приборы, вынос).',
   '• Техника (проектор, микрофоны, плейлист, караоке).'
 ].join('\n');
 
@@ -1054,37 +1060,67 @@ function handleWebsiteBanquet(data) {
   ]);
   const leadRowNum = leadsSheet.getLastRow();
 
-  const statusHeader = isAutoClosed
-    ? `🔒 <b>ДАТА ${escapeTgHtml(ruDate)} ЗАКРЫТА • СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`
-    : `🎉 <b>НОВАЯ СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`;
+  const isQuickEstimate = String(data.funnel_mode || '').trim() === 'quick_estimate';
+  const pendingList = Array.isArray(data.pending_clarification)
+    ? data.pending_clarification
+        .map(function (item) { return String(item || '').trim(); })
+        .filter(Boolean)
+    : [];
+
+  const statusHeader = isQuickEstimate
+    ? `⚡ <b>БЫСТРЫЙ ЗАПРОС (30 СЕК) ${escapeTgHtml(cleanLeadCode)}</b>`
+    : (isAutoClosed
+      ? `🔒 <b>ДАТА ${escapeTgHtml(ruDate)} ЗАКРЫТА • СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`
+      : `🎉 <b>НОВАЯ СМЕТА ${escapeTgHtml(cleanLeadCode)}</b>`);
 
   const rentBreakdown = extraHours > 0
     ? `${formatRub(rentCost)} (база 6 ч: ${formatRub(baseRent)} + продление ${extraHours} ч: ${formatRub(extraRent)})`
     : `${formatRub(rentCost)} (${hours} ч)`;
 
-  const tgLines = [
-    statusHeader,
-    `Источник: ${escapeTgHtml(sourceLabel)} • ${nowStr} МСК`,
-    '',
-    `📅 <b>Дата:</b> ${escapeTgHtml(ruDate)} (начало в ${escapeTgHtml(startTime)})`,
-    `🎈 <b>Повод:</b> ${escapeTgHtml(occasion)}`,
-    `🏛 <b>Площадка:</b> ${escapeTgHtml(venueLabel)} (${escapeTgHtml(hours)} ч)`,
-    `👥 <b>Гостей:</b> ${escapeTgHtml(guests)} чел.`,
-    '',
-    `🔑 <b>Аренда:</b> ${escapeTgHtml(rentBreakdown)}`,
-    `🍽 <b>Кухня (${escapeTgHtml(kitchenLabel)}):</b> ${formatRub(kitchenCost)}`,
-    `💰 <b>ИТОГО ПО СМЕТЕ: ${formatRub(totalCost)}</b> (~${formatRub(perGuestCost)} / гость)`,
-    `🔐 <b>Предоплата 50% от аренды:</b> ${formatRub(prepay)}`
-  ];
+  const tgLines = isQuickEstimate
+    ? [
+        statusHeader,
+        `<i>Режим: Узнать стоимость и свободную дату (без PDF) · ${nowStr} МСК</i>`,
+        `Источник: ${escapeTgHtml(sourceLabel)}`,
+        '',
+        `📅 <b>Дата:</b> ${escapeTgHtml(ruDate)}`,
+        `👥 <b>Гостей:</b> ~${escapeTgHtml(guests)} чел. (${escapeTgHtml(String(data.guestsRangeLabel || '—'))})`,
+        `🎈 <b>Повод:</b> ${escapeTgHtml(occasion)} (строго 18+)`,
+        `🏛 <b>Ориентир площадки:</b> ${escapeTgHtml(venueLabel)} — от <b>${formatRub(rentCost)}</b> / 6 ч`,
+        `💰 <b>Ориентир с кухней:</b> ~<b>${formatRub(totalCost)}</b> · Предоплата: <b>${formatRub(prepay)}</b>`
+      ]
+    : [
+        statusHeader,
+        `Источник: ${escapeTgHtml(sourceLabel)} • ${nowStr} МСК`,
+        '',
+        `📅 <b>Дата:</b> ${escapeTgHtml(ruDate)} (начало в ${escapeTgHtml(startTime)})`,
+        `🎈 <b>Повод:</b> ${escapeTgHtml(occasion)}`,
+        `🏛 <b>Площадка:</b> ${escapeTgHtml(venueLabel)} (${escapeTgHtml(hours)} ч)`,
+        `👥 <b>Гостей:</b> ${escapeTgHtml(guests)} чел.`,
+        '',
+        `🔑 <b>Аренда:</b> ${escapeTgHtml(rentBreakdown)}`,
+        `🍽 <b>Кухня (${escapeTgHtml(kitchenLabel)}):</b> ${formatRub(kitchenCost)}`,
+        `💰 <b>ИТОГО ПО СМЕТЕ: ${formatRub(totalCost)}</b> (~${formatRub(perGuestCost)} / гость)`,
+        `🔐 <b>Предоплата 50% от аренды:</b> ${formatRub(prepay)}`
+      ];
 
-  if (guestName || guestContact || wishes) {
+  if (guestName || guestContact || wishes || channel) {
     tgLines.push('');
     if (guestName) tgLines.push(`👤 <b>Имя:</b> ${escapeTgHtml(guestName)}`);
     if (guestContact) tgLines.push(`📞 <b>Контакт:</b> ${formatContactHtml(guestContact)}`);
-    if (wishes) tgLines.push(`📝 <b>Пожелания:</b> ${escapeTgHtml(wishes)}`);
+    if (channel && isQuickEstimate) tgLines.push(`💬 <b>Ответить в:</b> ${escapeTgHtml(channel)}`);
+    if (wishes && !isQuickEstimate) tgLines.push(`📝 <b>Пожелания:</b> ${escapeTgHtml(wishes)}`);
   }
 
-  if (dishesLinesText) {
+  if (pendingList.length > 0) {
+    tgLines.push('');
+    tgLines.push('⚠️ <b>ДОУТОЧНИТЬ У ЗАКАЗЧИКА:</b>');
+    pendingList.slice(0, 8).forEach(function (item) {
+      tgLines.push(`• ${escapeTgHtml(item)}`);
+    });
+  }
+
+  if (dishesLinesText && !isQuickEstimate) {
     tgLines.push('');
     tgLines.push('<b>Состав меню:</b>');
     tgLines.push(`<pre>${escapeTgHtml(dishesLinesText)}</pre>`);
@@ -3734,8 +3770,50 @@ function handleWebsiteEventBrief(data) {
     ].join('\n');
   }
 
+  const pendingClarifications = Array.isArray(data.pending_clarification)
+    ? data.pending_clarification
+        .map(function (item) { return String(item || '').trim(); })
+        .filter(Boolean)
+    : [];
+  const leadIntentLabel = String(data.lead_intent || '') === 'price_inquiry'
+    ? 'Приценивается / дата в выборе'
+    : 'Готов к бронированию';
+  const vipNotes = String(data.vipOrAllergies || '').trim();
+  const preferredChannel = String(data.preferredContactChannel || '').trim();
+  const foodServingStyle = String(data.foodServingStyle || '').trim();
+  const alcoholBottleServing = String(data.alcoholBottleServing || '').trim();
+  const extraBarOrdersPolicy = String(data.extraBarOrdersPolicy || '').trim();
+  const contractorHospitality = String(data.contractorHospitality || '').trim();
+  const additionalWishes = String(data.additionalWishes || '').trim();
+
+  const pendingPlainBlock = pendingClarifications.length > 0
+    ? '\n\nПУНКТЫ ДЛЯ УТОЧНЕНИЯ У ЗАКАЗЧИКА (отмечены как «Пока не решили / Нужен совет»):\n' +
+      pendingClarifications.map(function (item) { return '- ' + item; }).join('\n')
+    : '';
+
+  const extraDetailsPlainLines = [
+    vipNotes && vipNotes !== 'Нет' ? 'ОСОБЫЕ ГОСТИ / VIP / АЛЛЕРГИИ: ' + vipNotes : '',
+    foodServingStyle ? 'ФОРМАТ ПОДАЧИ ЕДЫ: ' + foodServingStyle : '',
+    alcoholBottleServing ? 'ПОДАЧА БУТЫЛОК АЛКОГОЛЯ: ' + alcoholBottleServing : '',
+    extraBarOrdersPolicy ? 'ДОП. ЗАКАЗЫ НА БАРЕ СВЕРХ БЮДЖЕТА: ' + extraBarOrdersPolicy : '',
+    contractorHospitality ? 'ПИТАНИЕ И МЕСТО ДЛЯ ПОДРЯДЧИКОВ: ' + contractorHospitality : '',
+    additionalWishes ? 'ДОП. ПОЖЕЛАНИЯ ЗАКАЗЧИКА: ' + additionalWishes : ''
+  ].filter(Boolean);
+
+  const extraDetailsPlainBlock = extraDetailsPlainLines.length > 0
+    ? '\n\nДОПОЛНИТЕЛЬНЫЕ УТОЧНЕНИЯ ПО ОРГАНИЗАЦИИ:\n' + extraDetailsPlainLines.join('\n')
+    : '';
+
+  const pendingHtmlBlock = pendingClarifications.length > 0
+    ? '⚠️ <b>ДОУТОЧНИТЬ У ЗАКАЗЧИКА (выбрано «пока не решили»):</b>\n' +
+      pendingClarifications.map(function (item) { return '• ' + escapeTgHtml(item); }).join('\n') +
+      '\n\n'
+    : '';
+
   const rawPromptText =
     buildRawBriefTextFromRow(rowValues) +
+    extraDetailsPlainBlock +
+    pendingPlainBlock +
     estimatePlainBlock +
     (siteAiPlanSummary
       ? '\n\nРЕКОМЕНДАЦИИ ПО МЕНЮ И ТАЙМИНГУ (уже показаны заказчику на сайте):\n' +
@@ -3764,7 +3842,7 @@ function handleWebsiteEventBrief(data) {
     teamBriefHtml = buildFallbackTeamBriefHtml(rowValues);
   }
 
-  const fullStoredPlanHtml = estimateHtmlBlock + briefBodyHtml;
+  const fullStoredPlanHtml = estimateHtmlBlock + pendingHtmlBlock + briefBodyHtml;
   sheet.getRange(rowNum, BRIEF_COL.AI_FULL_PLAN).setValue(fullStoredPlanHtml);
   sheet.getRange(rowNum, BRIEF_COL.TEAM_BRIEF).setValue(teamBriefHtml);
 
@@ -3791,19 +3869,25 @@ function handleWebsiteEventBrief(data) {
     }
   }
 
-  // === СООБЩЕНИЕ №2: Отдельное сообщение с анкетой и датой банкета + кнопки управления ===
+  // === СООБЩЕНИЕ №2: Отдельное сообщение с анкетой, датой и списком «Доуточнить» + кнопки управления ===
   const briefHeaderLines = [
-    `📝 <b>Анкета банкета ${escapeTgHtml(briefId)}</b>`,
+    `📝 <b>Анкета банкета ${escapeTgHtml(briefId)}</b> (${escapeTgHtml(leadIntentLabel)})`,
     `📅 <b>Дата банкета: ${escapeTgHtml(eventDateRu)}</b> · ${escapeTgHtml(rowValues[BRIEF_COL.TIME_RANGE - 1])}`,
     `🎉 ${escapeTgHtml(eventName)} · ${escapeTgHtml(rowValues[BRIEF_COL.GUESTS - 1])}`,
-    `👤 ЛПР: ${escapeTgHtml(rowValues[BRIEF_COL.LPR - 1])}`,
+    `👤 Контакт: ${escapeTgHtml(rowValues[BRIEF_COL.LPR - 1])}${preferredChannel ? ' · Ответить в ' + escapeTgHtml(preferredChannel) : ''}`,
+    extraBarOrdersPolicy ? `🍸 Доп. заказы на баре: ${escapeTgHtml(extraBarOrdersPolicy)}` : '',
+    alcoholBottleServing ? `🍾 Подача бутылок: ${escapeTgHtml(alcoholBottleServing)}` : '',
+    foodServingStyle ? `🍽 Подача еды: ${escapeTgHtml(foodServingStyle)}` : '',
+    contractorHospitality ? `🎤 Подрядчики (питание/место): ${escapeTgHtml(contractorHospitality)}` : '',
+    vipNotes && vipNotes !== 'Нет' ? `⭐ Особые пожелания / аллергии: ${escapeTgHtml(vipNotes)}` : '',
+    additionalWishes ? `💬 Доп. пожелания: ${escapeTgHtml(additionalWishes)}` : '',
     pdfSent
       ? `<i>Источник: ${escapeTgHtml(sourceLabel)} · PDF-смета отправлена документом выше 👆</i>`
       : `<i>Источник: ${escapeTgHtml(sourceLabel)}</i>`,
-  ];
+  ].filter(Boolean);
 
   // Если PDF не удалось сформировать — прикрепляем текстовую смету в резервном режиме
-  const message2Body = (pdfSent ? '' : estimateHtmlBlock) + briefBodyHtml;
+  const message2Body = (pdfSent ? '' : estimateHtmlBlock) + pendingHtmlBlock + briefBodyHtml;
 
   sendLongTelegramHtml(
     chatId,

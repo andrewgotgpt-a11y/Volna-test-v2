@@ -1,7 +1,11 @@
 import { GAS_WEBAPP_URL, VK_URL } from '../config/appConfig';
 import type { ReviewPayload } from '../types/app';
 import type { BanquetLeadPayload } from '../types/banquet';
-import type { EventBriefAiPlan, EventBriefPayload } from '../types/brief';
+import type {
+  EventBriefAiPlan,
+  EventBriefPayload,
+  QuickEstimatePayload,
+} from '../types/brief';
 import type { VenueEvent, WeeklyScheduleDay } from '../types/events';
 
 export interface BusyDatesResponse {
@@ -367,6 +371,12 @@ export async function submitReview(
 
 export async function submitEventBrief(
   payload: EventBriefPayload,
+): Promise<LeadSubmitResult> {
+  return postToGasWebApp(payload);
+}
+
+export async function submitQuickEstimate(
+  payload: QuickEstimatePayload,
 ): Promise<LeadSubmitResult> {
   return postToGasWebApp(payload);
 }

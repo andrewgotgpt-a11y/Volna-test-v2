@@ -1,136 +1,319 @@
 import type { VkAppModule } from './app';
+import type { BanquetFormatId } from './banquet';
+
+export type FunnelMode = 'quick_estimate' | 'full_brief';
+export type LeadIntent = 'price_inquiry' | 'ready_to_book';
+export type ContactChannel = 'Telegram' | 'VK' | 'Звонок';
 
 export type BriefClosureFormat =
   | 'Полное закрытие (1 и 2 этаж)'
   | 'Только 2-й этаж'
   | 'Только 1-й этаж'
-  | 'Бронь части столов';
+  | 'Посоветуйте, как лучше';
 
-export type BriefWelcomeDrink =
-  | 'Да, игристое и бокалы на входе'
-  | 'Нет, гости сразу проходят за столы';
+export type BriefSeatingPlan =
+  | 'Да, пришлём схему'
+  | 'Свободная посадка'
+  | 'Пока не решили'
+  | 'Нужен совет менеджера';
+
+export type BriefFoodServingStyle =
+  | 'Общие блюда «в стол»'
+  | 'Порционно каждому гостю'
+  | 'Фуршет'
+  | 'Свой кейтеринг'
+  | 'Пока не определились';
 
 export type BriefAlcoholFormat =
-  | 'Свой алкоголь с пробковым сбором'
-  | 'Алкоголь по меню бара'
-  | 'Смешанный формат';
+  | 'Свой алкоголь'
+  | 'По бару заведения'
+  | 'Комбинированный вариант'
+  | 'Интересуюсь ценами и условиями';
 
-export type BriefAlcoholDelivery =
-  | 'Заранее (накануне или утром в день банкета)'
-  | 'Привезём вместе с гостями'
-  | 'Не актуально';
-
-export type BriefGuestCocktails =
-  | 'Да, нужен доп. запас льда и бармен на коктейли'
-  | 'Нет, только розлив';
-
-export type BriefGlassware =
-  | 'Весь вечер в стекле'
-  | 'Старт в стекле (фужеры/бокалы), переход на пластик ближе к ночи'
-  | 'Только пластик';
+export type BriefBottleServing =
+  | 'Выставить на столы сразу'
+  | 'Держать в холоде и доносить по мере расхода'
+  | 'Пока не решили';
 
 export type BriefHookahFormat =
-  | 'Входят в общий бюджет (указать лимит ниже)'
-  | 'Гости заказывают и оплачивают сами'
-  | 'Кальяны не нужны';
+  | 'Включаем в общий бюджет'
+  | 'Гости заказывают и платят сами'
+  | 'Нужна некурящая зона'
+  | 'Без кальянов'
+  | 'Пока не решили';
 
-export type BriefKaraokeOption =
-  | 'Нет'
-  | 'Да, нужно согласовать тех. возможность заранее';
+export type BriefExtraBarPolicy =
+  | 'Гости оплачивают сами сразу'
+  | 'Записываем в общий счёт'
+  | 'Только после согласования со мной'
+  | 'Обсудим с менеджером';
 
-export const BRIEF_CLOSURE_OPTIONS: readonly BriefClosureFormat[] = [
-  'Полное закрытие (1 и 2 этаж)',
-  'Только 2-й этаж',
-  'Только 1-й этаж',
-  'Бронь части столов',
+export type BriefEquipmentSource =
+  | 'Используем технику Волны'
+  | 'Подрядчики привезут своё'
+  | 'Пока не уточняли';
+
+export type BriefReadinessStage =
+  | 'Готовы обсуждать бронь и задаток'
+  | 'Пока прицениваемся и смотрим варианты';
+
+export type BriefPaymentMethod =
+  | 'Наличные / перевод'
+  | 'По счёту от юрлица'
+  | 'Решим позже';
+
+export type BriefKitchenChoice = 'preset' | 'custom' | 'chef_help';
+
+export const BRIEF_CLOSURE_OPTIONS: readonly {
+  value: BriefClosureFormat;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'Полное закрытие (1 и 2 этаж)',
+    label: 'Весь лаундж (2 этажа)',
+    hint: 'До 50 чел. (50+ фуршет) · 30 000 ₽ / 6 ч · включая обе VIP',
+  },
+  {
+    value: 'Только 2-й этаж',
+    label: 'Только 2-й этаж',
+    hint: 'До 35 чел. · 20 000 ₽ / 6 ч · VIP-комнаты изолированы',
+  },
+  {
+    value: 'Только 1-й этаж',
+    label: 'Только 1-й этаж',
+    hint: 'Бар, неон и танцы · обсудим условия',
+  },
+  {
+    value: 'Посоветуйте, как лучше',
+    label: 'Посоветуйте, как лучше',
+    hint: 'Подберём зону под число гостей и формат',
+  },
 ];
 
-export const BRIEF_WELCOME_OPTIONS: readonly BriefWelcomeDrink[] = [
-  'Да, игристое и бокалы на входе',
-  'Нет, гости сразу проходят за столы',
+export const BRIEF_SEATING_PLAN_OPTIONS: readonly BriefSeatingPlan[] = [
+  'Да, пришлём схему',
+  'Свободная посадка',
+  'Пока не решили',
+  'Нужен совет менеджера',
 ];
 
-export const BRIEF_ALCOHOL_OPTIONS: readonly BriefAlcoholFormat[] = [
-  'Свой алкоголь с пробковым сбором',
-  'Алкоголь по меню бара',
-  'Смешанный формат',
+export const BRIEF_FOOD_SERVING_OPTIONS: readonly BriefFoodServingStyle[] = [
+  'Общие блюда «в стол»',
+  'Порционно каждому гостю',
+  'Фуршет',
+  'Свой кейтеринг',
+  'Пока не определились',
 ];
 
-export const BRIEF_ALCOHOL_DELIVERY_OPTIONS: readonly BriefAlcoholDelivery[] = [
-  'Заранее (накануне или утром в день банкета)',
-  'Привезём вместе с гостями',
-  'Не актуально',
+export const BRIEF_OWN_FOOD_CHECKLIST = [
+  'Нужно место в холодильнике (торт / закуски)',
+  'Нужна посуда, приборы и нож для торта',
+  'Пригодятся контейнеры забрать еду с собой',
+  'Уточним ближе к дате',
+] as const;
+
+export const BRIEF_ALCOHOL_OPTIONS: readonly {
+  value: BriefAlcoholFormat;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'Свой алкоголь',
+    label: 'Свой алкоголь',
+    hint: 'Пробковый сбор: вино 400 ₽ · крепкий 500 ₽ · Б/А и пиво 0 ₽',
+  },
+  {
+    value: 'По бару заведения',
+    label: 'По бару заведения',
+    hint: 'Коктейли, вино, пиво и крепкое по карте бара',
+  },
+  {
+    value: 'Комбинированный вариант',
+    label: 'Комбинированный вариант',
+    hint: 'Часть привезём с собой + заказ по бару',
+  },
+  {
+    value: 'Интересуюсь ценами и условиями',
+    label: 'Интересуюсь ценами и условиями',
+    hint: 'Сравним варианты вместе с менеджером',
+  },
 ];
 
-export const BRIEF_COCKTAILS_OPTIONS: readonly BriefGuestCocktails[] = [
-  'Да, нужен доп. запас льда и бармен на коктейли',
-  'Нет, только розлив',
-];
+export const BRIEF_ALCOHOL_CARE_CHECKLIST = [
+  {
+    id: 'prechill',
+    label: 'Привезём алкоголь заранее на охлаждение',
+    hint: 'Примем накануне или утром, чтобы игристое было идеальной температуры',
+  },
+  {
+    id: 'cocktails',
+    label: 'Нужны коктейли на баре из нашего алкоголя',
+    hint: 'Подготовим доп. лёд, сиропы и гарниры',
+  },
+  {
+    id: 'soft_drinks',
+    label: 'Нужны соки и газировка от бара',
+    hint: 'Соки 2 л (500 ₽) и газировка 2 л (400 ₽) охладим заранее',
+  },
+  {
+    id: 'glass_to_plastic',
+    label: 'Начинаем в стекле, ближе к ночи можно перейти на пластик',
+    hint: 'Комфортно для активной части вечера и танцев',
+  },
+] as const;
 
-export const BRIEF_GLASSWARE_OPTIONS: readonly BriefGlassware[] = [
-  'Весь вечер в стекле',
-  'Старт в стекле (фужеры/бокалы), переход на пластик ближе к ночи',
-  'Только пластик',
+export const BRIEF_BOTTLE_SERVING_OPTIONS: readonly BriefBottleServing[] = [
+  'Выставить на столы сразу',
+  'Держать в холоде и доносить по мере расхода',
+  'Пока не решили',
 ];
 
 export const BRIEF_HOOKAH_OPTIONS: readonly BriefHookahFormat[] = [
-  'Входят в общий бюджет (указать лимит ниже)',
-  'Гости заказывают и оплачивают сами',
-  'Кальяны не нужны',
+  'Включаем в общий бюджет',
+  'Гости заказывают и платят сами',
+  'Нужна некурящая зона',
+  'Без кальянов',
+  'Пока не решили',
 ];
 
-export const BRIEF_EQUIPMENT_OPTIONS = [
-  'Нужен проектор',
-  'Нужны микрофоны',
-  'Нужна наша музыка (пришлём плейлист)',
-  'Привезём своё оборудование',
-  'Нужна проверка видео-материалов',
+export const BRIEF_EXTRA_BAR_POLICY_OPTIONS: readonly BriefExtraBarPolicy[] = [
+  'Гости оплачивают сами сразу',
+  'Записываем в общий счёт',
+  'Только после согласования со мной',
+  'Обсудим с менеджером',
+];
+
+export const BRIEF_PROGRAM_ELEMENTS = [
+  'Велком-зона',
+  'Ведущий',
+  'Диджей',
+  'Свой плейлист',
+  'Караоке',
+  'Проектор (видео / фото)',
+  'Свой декор / фотозона',
+  'Пока ничего / не решили',
 ] as const;
 
-export const BRIEF_KARAOKE_OPTIONS: readonly BriefKaraokeOption[] = [
-  'Нет',
-  'Да, нужно согласовать тех. возможность заранее',
+export const BRIEF_EQUIPMENT_SOURCE_OPTIONS: readonly BriefEquipmentSource[] = [
+  'Используем технику Волны',
+  'Подрядчики привезут своё',
+  'Пока не уточняли',
 ];
 
+export const BRIEF_READINESS_OPTIONS: readonly BriefReadinessStage[] = [
+  'Готовы обсуждать бронь и задаток',
+  'Пока прицениваемся и смотрим варианты',
+];
+
+export const BRIEF_PAYMENT_OPTIONS: readonly BriefPaymentMethod[] = [
+  'Наличные / перевод',
+  'По счёту от юрлица',
+  'Решим позже',
+];
+
+export const CONTACT_CHANNEL_OPTIONS: readonly ContactChannel[] = [
+  'Telegram',
+  'VK',
+  'Звонок',
+];
+
+export const GUEST_RANGE_CHIPS = [
+  { label: 'До 20', value: 15, hint: 'Камерно · 2-й этаж' },
+  { label: '20–35', value: 28, hint: '2-й этаж (до 35 чел.)' },
+  { label: '35–50', value: 45, hint: 'Всё здание (до 50 чел.)' },
+  { label: '50+ фуршет', value: 55, hint: 'Фуршет на 2 этажах' },
+] as const;
+
+export interface QuickEstimateHandoffData {
+  dateIso: string | null;
+  dateUndecided: boolean;
+  guests: number;
+  guestsUndecided: boolean;
+  occasion: string;
+  contactName: string;
+  contactValue: string;
+  preferredChannel: ContactChannel;
+}
+
+export interface QuickEstimatePayload {
+  type: 'banquet';
+  funnel_mode: 'quick_estimate';
+  lead_intent: 'price_inquiry';
+  pending_clarification: string[];
+  code: string;
+  dateIso: string;
+  date: string;
+  guests: number;
+  guestsRangeLabel: string;
+  hours: number;
+  startTime: string;
+  occasion: string;
+  format: BanquetFormatId;
+  formatLabel: string;
+  kitchenMode: 'preset';
+  kitchenSummary: string;
+  rentCost: number;
+  kitchenCost: number;
+  totalCost: number;
+  prepay: number;
+  name: string;
+  contact: string;
+  channel: ContactChannel;
+  wishes: string;
+  text: string;
+  consent152fz: boolean;
+  source: VkAppModule;
+  sourceLabel: string;
+  moscowTime: string;
+  createdAt: string;
+}
+
 export interface EventBriefFormState {
-  // Блок 1. Базовая информация и контакты (вопросы 1–6)
-  eventName: string; // 1*
-  eventDate: string; // 2* (YYYY-MM-DD)
-  eventTimeRange: string; // 3*
-  setupArrivalTime: string; // 4
-  guestsCount: string; // 5*
-  decisionMaker: string; // 6*
+  // Шаг 1 · Дата и пространство (строго 18+)
+  eventName: string;
+  dateUndecided: boolean;
+  eventDate: string;
+  eventTimeRange: string;
+  guestsUndecided: boolean;
+  guestsCount: string;
+  closureFormat: BriefClosureFormat;
 
-  // Блок 2. Зонирование и рассадка (вопросы 7–9)
-  closureFormat: BriefClosureFormat; // 7
-  seatingWishes: string; // 8
-  decorAndPhotozone: string; // 9
+  // Шаг 2 · Рассадка и кухня
+  seatingPlan: BriefSeatingPlan;
+  seatingWishes: string;
+  foodServingStyle: BriefFoodServingStyle;
+  kitchenChoice: BriefKitchenChoice;
+  hasOwnCakeOrFood: boolean;
+  ownFoodChecklist: string[];
+  foodCateringCake: string;
+  hasVipOrAllergies: boolean;
+  vipOrAllergies: string;
 
-  // Блок 3. Тайминг (вопросы 10–11)
-  welcomeDrink: BriefWelcomeDrink; // 10
-  programTimeline: string; // 11
+  // Шаг 3 · Бар, напитки и кальяны
+  alcoholFormat: BriefAlcoholFormat;
+  alcoholCareOptions: string[];
+  alcoholBottleServing: BriefBottleServing;
+  hookahFormat: BriefHookahFormat;
+  hookahLimitAndZones: string;
+  extraBarOrdersPolicy: BriefExtraBarPolicy;
 
-  // Блок 4. Бар, алкоголь, посуда и еда (вопросы 12–17)
-  alcoholFormat: BriefAlcoholFormat; // 12
-  alcoholDeliveryTiming: BriefAlcoholDelivery; // 13
-  guestAlcoholCocktails: BriefGuestCocktails; // 14
-  drinksPreorder: string; // 15
-  glasswareFormat: BriefGlassware; // 16
-  foodCateringCake: string; // 17
+  // Шаг 4 · Программа, техника и атмосфера
+  programElements: string[];
+  equipmentSource: BriefEquipmentSource;
+  contractorHospitality: boolean;
+  setupArrivalTime: string;
+  decorAndPhotozone: string;
 
-  // Блок 5. Кальяны (вопросы 18–19)
-  hookahFormat: BriefHookahFormat; // 18
-  hookahLimitAndZones: string; // 19
-
-  // Блок 6. Техника, программа и подрядчики (вопросы 20–23)
-  contractors: string; // 20
-  equipmentNeeds: string[]; // 21
-  karaokeOrExtra: BriefKaraokeOption; // 22
-  playlistDeadline: string; // 23
-
-  // Блок 7. Финансы и согласование (вопросы 24–25)
-  paymentAndRequisites: string; // 24
-  rulesConfirmed: boolean; // 25*
+  // Шаг 5 · Контакт и статус запроса
+  readinessStage: BriefReadinessStage;
+  contactName: string;
+  contactValue: string;
+  preferredContactChannel: ContactChannel;
+  paymentMethod: BriefPaymentMethod;
+  paymentAndRequisites: string;
+  additionalWishes: string;
+  rulesConfirmed: boolean;
   consent152fz: boolean;
 }
 
@@ -164,6 +347,9 @@ export interface EventBriefEstimateSummary {
 
 export interface EventBriefPayload {
   type: 'event_brief';
+  funnel_mode: FunnelMode;
+  lead_intent: LeadIntent;
+  pending_clarification: string[];
   briefId: string;
   eventName: string;
   eventDate: string;
@@ -172,24 +358,32 @@ export interface EventBriefPayload {
   setupArrivalTime: string;
   guestsCount: string;
   decisionMaker: string;
+  preferredContactChannel: ContactChannel;
   closureFormat: BriefClosureFormat;
   seatingWishes: string;
+  foodServingStyle: BriefFoodServingStyle;
   decorAndPhotozone: string;
-  welcomeDrink: BriefWelcomeDrink;
+  welcomeDrink: string;
   programTimeline: string;
   alcoholFormat: BriefAlcoholFormat;
-  alcoholDeliveryTiming: BriefAlcoholDelivery;
-  guestAlcoholCocktails: BriefGuestCocktails;
+  alcoholDeliveryTiming: string;
+  alcoholBottleServing: BriefBottleServing;
+  guestAlcoholCocktails: string;
   drinksPreorder: string;
-  glasswareFormat: BriefGlassware;
+  glasswareFormat: string;
+  extraBarOrdersPolicy: BriefExtraBarPolicy;
   foodCateringCake: string;
   hookahFormat: BriefHookahFormat;
   hookahLimitAndZones: string;
   contractors: string;
+  contractorHospitality: boolean;
+  vipOrAllergies: string;
   equipmentNeeds: string;
-  karaokeOrExtra: BriefKaraokeOption;
+  karaokeOrExtra: string;
   playlistDeadline: string;
+  paymentMethod: BriefPaymentMethod;
   paymentAndRequisites: string;
+  additionalWishes: string;
   rulesConfirmed: boolean;
   consent152fz: boolean;
   answersSummary: string;
@@ -227,36 +421,43 @@ export interface EventBriefAiPlan {
 
 export const INITIAL_EVENT_BRIEF_STATE: EventBriefFormState = {
   eventName: '',
+  dateUndecided: false,
   eventDate: '',
   eventTimeRange: '18:00 – 00:00',
-  setupArrivalTime: '',
+  guestsUndecided: false,
   guestsCount: '',
-  decisionMaker: '',
+  closureFormat: 'Только 2-й этаж',
 
-  closureFormat: 'Полное закрытие (1 и 2 этаж)',
+  seatingPlan: 'Свободная посадка',
   seatingWishes: '',
+  foodServingStyle: 'Общие блюда «в стол»',
+  kitchenChoice: 'preset',
+  hasOwnCakeOrFood: false,
+  ownFoodChecklist: [],
+  foodCateringCake: '',
+  hasVipOrAllergies: false,
+  vipOrAllergies: '',
+
+  alcoholFormat: 'Интересуюсь ценами и условиями',
+  alcoholCareOptions: ['prechill'],
+  alcoholBottleServing: 'Держать в холоде и доносить по мере расхода',
+  hookahFormat: 'Гости заказывают и платят сами',
+  hookahLimitAndZones: '',
+  extraBarOrdersPolicy: 'Гости оплачивают сами сразу',
+
+  programElements: [],
+  equipmentSource: 'Используем технику Волны',
+  contractorHospitality: false,
+  setupArrivalTime: '',
   decorAndPhotozone: '',
 
-  welcomeDrink: 'Нет, гости сразу проходят за столы',
-  programTimeline: '',
-
-  alcoholFormat: 'Свой алкоголь с пробковым сбором',
-  alcoholDeliveryTiming: 'Заранее (накануне или утром в день банкета)',
-  guestAlcoholCocktails: 'Нет, только розлив',
-  drinksPreorder: '',
-  glasswareFormat:
-    'Старт в стекле (фужеры/бокалы), переход на пластик ближе к ночи',
-  foodCateringCake: '',
-
-  hookahFormat: 'Гости заказывают и оплачивают сами',
-  hookahLimitAndZones: '',
-
-  contractors: '',
-  equipmentNeeds: [],
-  karaokeOrExtra: 'Нет',
-  playlistDeadline: '',
-
+  readinessStage: 'Готовы обсуждать бронь и задаток',
+  contactName: '',
+  contactValue: '',
+  preferredContactChannel: 'Telegram',
+  paymentMethod: 'Наличные / перевод',
   paymentAndRequisites: '',
-  rulesConfirmed: false,
+  additionalWishes: '',
+  rulesConfirmed: true,
   consent152fz: false,
 };

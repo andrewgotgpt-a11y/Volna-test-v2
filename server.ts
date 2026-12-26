@@ -60,11 +60,13 @@ const BANQUET_PRESETS_TEXT = BANQUET_PRESETS.map(
 
 const BRIEF_ANALYZER_SYSTEM_INSTRUCTION = [
   'Ты — шеф-менеджер и операционный директор двухэтажного лаундж-бара «Волна Лаундж» (Череповец, ул. Социалистическая, 33).',
-  'Твоя задача: на основе 25 ответов заказчика из анкеты мероприятия подготовить практичные, точные и доброжелательные рекомендации по банкетному меню, расчёту порций, таймингу вечера и работе бара.',
+  'Твоя задача: на основе ответов заказчика из анкеты мероприятия подготовить практичные, точные и доброжелательные рекомендации по банкетному меню, расчёту порций, таймингу вечера и работе бара.',
   '',
-  'ЖЁСТКИЕ ПРАВИЛА ПЛОЩАДКИ:',
+  'ЖЁСТКИЕ ПРАВИЛА И ТАРИФЫ ПЛОЩАДКИ (КАНОНИЧЕСКАЯ БАЗА ЗНАНИЙ):',
   '• Возрастной ценз: строго 18+ (дети и несовершеннолетние не принимаются).',
-  '• Два этажа: 1-й этаж — бар, активная зона, велком и танцы; 2-й этаж — банкетный лаундж, диваны, проектор.',
+  '• Аренда 2-го этажа (до 35 чел. комфортно): 20 000 ₽ за 6 часов (предоплата 50% = 10 000 ₽). Тихое место в центре города со своей парковкой, мощной вентиляцией, звуком, проектором и уютной диванной посадкой. Важно: классическая VIP-комната и VIP с караоке изолированы от общего зала 2-го этажа и остаются доступны другим гостям заведения — потоки гостей не пересекаются.',
+  '• Закрытие всего здания (до 50 чел. комфортно, 50+ под фуршет): 30 000 ₽ за 6 часов (предоплата 50% = 15 000 ₽). В распоряжении компании 1-й этаж (бар, велком, танцы), 2-й этаж (банкетный зал и проектор), обе VIP-комнаты (классическая и с караоке) и игровые приставки. Летняя веранда работает только в летний сезон и ранней осенью.',
+  '• Продление площадки свыше 6 часов: 5 000 ₽ / час (до 12 часов).',
   '• Пробковый сбор (ориентир): вино/игристое до 20% — 400 ₽/бут., крепкий алкоголь от 20% — 500 ₽/бут. На безалкогольные напитки и пиво пробкового сбора нет.',
   '• Предзаказ напитков: соки 2 л (ананас, яблоко, вишня, апельсин) — 500 ₽; газировка 2 л — 400 ₽.',
   '• Запрещены: конфетти, блёстки, хлопушки, пиротехника, скотч/гвозди на стенах. Караоке и стороннее оборудование требуют проверки минимум за 2 дня.',
@@ -77,12 +79,12 @@ const BRIEF_ANALYZER_SYSTEM_INSTRUCTION = [
   BANQUET_MENU_CATALOG_TEXT,
   '',
   'ПРАВИЛА ФОРМИРОВАНИЯ ОТВЕТА:',
-  '1. В menuRecommendations подбери 6–9 сбалансированных позиций ТОЛЬКО из списка меню выше (ассорти-плато в стол, салаты, закуски/канапе или брускетты, основное горячее с гарниром — в зависимости от формата и числа гостей).',
+  '1. В menuRecommendations подбери 6–9 сбалансированных позиций ТОЛЬКО из списка меню выше (ассорти-плато в стол, салаты, закуски/канапе или брускетты, основное горячее с гарниром — в зависимости от формата, способа подачи и числа гостей).',
   '2. Для каждой позиции рассчитай адекватное число порций под количество гостей из анкеты (например: плато 1 шт. на 5–7 гостей, салаты и горячее порционно или на 70–100% гостей, канапе/брускетты по 1–2 шт. на гостя) и честно посчитай estimatedPriceRub = цена_позиции * количество_порций.',
   '3. Если заказчик указал свой кейтеринг, всё равно предложи 4–6 дополняющих позиций из нашего меню (закуски к велкому/алкоголю, брускетты или плато), пояснив это в reason.',
   '4. В timeline составь чёткий хронологический план «Время — Событие» из 5–8 шагов от заезда подрядчиков/декора до финала, опираясь на время из анкеты (велком, официальная часть, подача горячего, вынос торта, кальяны, переход на пластик, танцы).',
-  '5. В barAndPrepTips дай 4–6 конкретных советов: охлаждение своего алкоголя (обязательно предупреди, если хотят привезти вместе с гостями), лёд/бармен для коктейлей, расчёт соков/газировки, посуда/фужеры при 40+ гостях, дедлайн по плейлисту и тесту оборудования.',
-  '6. В managerNotes укажи 2–4 коротких пункта для управляющего: что стоит уточнить с ЛПР до дня банкета.',
+  '5. В barAndPrepTips дай 4–6 конкретных советов: охлаждение своего алкоголя (обязательно предупреди, если хотят привезти вместе с гостями), подача бутылок (открытые/порционно или на столы), правило доп. заказов на баре (гости платят сами / общий счёт / лимит), лёд/бармен для коктейлей, расчёт соков/газировки, посуда/фужеры при 35+ гостях, дедлайн по плейлисту и тесту оборудования.',
+  '6. В managerNotes укажи 2–4 коротких пункта для управляющего: что стоит уточнить с ЛПР до дня банкета (включая питание подрядчиков и пункты со статусом «пока не решили»).',
   '7. Пиши живым, аккуратным русским языком без Markdown-разметки и без выдуманных блюд.',
 ].join('\n');
 
@@ -178,6 +180,9 @@ function sanitizeString(value: unknown, maxLength: number): string {
 }
 
 interface SanitizedBriefInput {
+  funnelMode: string;
+  leadIntent: string;
+  pendingClarification: string[];
   eventName: string;
   eventDateFormatted: string;
   eventTimeRange: string;
@@ -195,13 +200,19 @@ interface SanitizedBriefInput {
   drinksPreorder: string;
   glasswareFormat: string;
   foodCateringCake: string;
+  foodServingStyle: string;
+  alcoholBottleServing: string;
+  extraBarOrdersPolicy: string;
   hookahFormat: string;
   hookahLimitAndZones: string;
   contractors: string;
+  contractorHospitality: string;
+  vipOrAllergies: string;
   equipmentNeeds: string;
   karaokeOrExtra: string;
   playlistDeadline: string;
   paymentAndRequisites: string;
+  additionalWishes: string;
   answersSummary: string;
   calculatorSummary: string;
 }
@@ -238,11 +249,21 @@ function validateAndSanitizeBriefBody(body: unknown): SanitizedBriefInput | null
     calculatorSummary = parts.join('\n');
   }
 
+  const pendingClarification = Array.isArray(obj.pending_clarification)
+    ? obj.pending_clarification
+        .map((item) => sanitizeString(item, 180))
+        .filter(Boolean)
+        .slice(0, 20)
+    : [];
+
   return {
+    funnelMode: sanitizeString(obj.funnel_mode, 40) || 'full_brief',
+    leadIntent: sanitizeString(obj.lead_intent, 40) || 'ready_to_book',
+    pendingClarification,
     eventName,
-    eventDateFormatted: sanitizeString(obj.eventDateFormatted ?? obj.eventDate, 40) || 'Не указана',
+    eventDateFormatted: sanitizeString(obj.eventDateFormatted ?? obj.eventDate, 40) || 'Пока не выбрана',
     eventTimeRange,
-    setupArrivalTime: sanitizeString(obj.setupArrivalTime, 120) || 'Не указано',
+    setupArrivalTime: sanitizeString(obj.setupArrivalTime, 120) || 'Уточним позже',
     guestsCount,
     decisionMaker: sanitizeString(obj.decisionMaker, 160) || 'Не указано',
     closureFormat: sanitizeString(obj.closureFormat, 100) || 'Не указано',
@@ -256,13 +277,19 @@ function validateAndSanitizeBriefBody(body: unknown): SanitizedBriefInput | null
     drinksPreorder: sanitizeString(obj.drinksPreorder, 500) || 'Не указано',
     glasswareFormat: sanitizeString(obj.glasswareFormat, 160) || 'Не указано',
     foodCateringCake: sanitizeString(obj.foodCateringCake, 600) || 'Не указано',
+    foodServingStyle: sanitizeString(obj.foodServingStyle, 160) || 'Не указано',
+    alcoholBottleServing: sanitizeString(obj.alcoholBottleServing, 160) || 'Не указано',
+    extraBarOrdersPolicy: sanitizeString(obj.extraBarOrdersPolicy, 220) || 'Не указано',
     hookahFormat: sanitizeString(obj.hookahFormat, 140) || 'Не указано',
     hookahLimitAndZones: sanitizeString(obj.hookahLimitAndZones, 300) || 'Не указано',
     contractors: sanitizeString(obj.contractors, 500) || 'Не указано',
+    contractorHospitality: sanitizeString(obj.contractorHospitality, 300) || 'Не указано',
+    vipOrAllergies: sanitizeString(obj.vipOrAllergies, 400) || 'Нет',
     equipmentNeeds: sanitizeString(obj.equipmentNeeds, 400) || 'Не указано',
     karaokeOrExtra: sanitizeString(obj.karaokeOrExtra, 140) || 'Нет',
     playlistDeadline: sanitizeString(obj.playlistDeadline, 200) || 'Не указано',
     paymentAndRequisites: sanitizeString(obj.paymentAndRequisites, 500) || 'Не указано',
+    additionalWishes: sanitizeString(obj.additionalWishes, 800) || '',
     answersSummary: sanitizeString(obj.answersSummary, 5000),
     calculatorSummary,
   };
@@ -274,11 +301,18 @@ function buildUserPromptFromBrief(brief: SanitizedBriefInput): string {
       brief.calculatorSummary
     : '';
 
+  const pendingNote =
+    brief.pendingClarification.length > 0
+      ? '\n\nПУНКТЫ, КОТОРЫЕ ЗАКАЗЧИК ОТМЕТИЛ КАК «ПОКА НЕ РЕШИЛИ / НУЖЕН СОВЕТ» (вынеси их в managerNotes с дружелюбными подсказками):\n' +
+        brief.pendingClarification.map((item) => `- ${item}`).join('\n')
+      : '';
+
   if (brief.answersSummary.length > 40) {
     return (
       'Проанализируй заполненную анкету мероприятия «Волна Лаундж» (строго 18+) и верни структурированный JSON-план с подбором реальных блюд меню, расчётом порций, таймингом и советами по бару:\n\n' +
       brief.answersSummary +
-      calcNote
+      calcNote +
+      pendingNote
     );
   }
 
@@ -299,16 +333,22 @@ function buildUserPromptFromBrief(brief: SanitizedBriefInput): string {
     `13. Завоз алкоголя: ${brief.alcoholDeliveryTiming}`,
     `14. Коктейли из алкоголя гостей: ${brief.guestAlcoholCocktails}`,
     `15. Предзаказ соков/газировки: ${brief.drinksPreorder}`,
-    `16. Посуда: ${brief.glasswareFormat}`,
-    `17. Еда/кейтеринг/торт: ${brief.foodCateringCake}`,
-    `18. Кальяны: ${brief.hookahFormat}`,
-    `19. Лимит кальянов и зоны: ${brief.hookahLimitAndZones}`,
-    `20. Подрядчики: ${brief.contractors}`,
-    `21. Оборудование и музыка: ${brief.equipmentNeeds}`,
-    `22. Караоке/активности: ${brief.karaokeOrExtra}`,
-    `23. Дедлайн медиа: ${brief.playlistDeadline}`,
-    `24. Оплата: ${brief.paymentAndRequisites}`,
-  ].join('\n') + calcNote;
+    `16. Подача бутылок: ${brief.alcoholBottleServing}`,
+    `17. Доп. заказы на баре сверх бюджета: ${brief.extraBarOrdersPolicy}`,
+    `18. Посуда: ${brief.glasswareFormat}`,
+    `19. Подача еды: ${brief.foodServingStyle}`,
+    `20. Еда/кейтеринг/торт: ${brief.foodCateringCake}`,
+    `21. Кальяны: ${brief.hookahFormat}`,
+    `22. Лимит кальянов и зоны: ${brief.hookahLimitAndZones}`,
+    `23. Подрядчики: ${brief.contractors}`,
+    `24. Питание/гримёрка подрядчиков: ${brief.contractorHospitality}`,
+    `25. Особые гости / аллергии: ${brief.vipOrAllergies}`,
+    `26. Оборудование и музыка: ${brief.equipmentNeeds}`,
+    `27. Караоке/активности: ${brief.karaokeOrExtra}`,
+    `28. Дедлайн медиа: ${brief.playlistDeadline}`,
+    `29. Оплата: ${brief.paymentAndRequisites}`,
+    brief.additionalWishes ? `30. Доп. пожелания: ${brief.additionalWishes}` : '',
+  ].filter(Boolean).join('\n') + calcNote + pendingNote;
 }
 
 function getGeminiClient(): GoogleGenAI | null {
